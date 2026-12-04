@@ -1,3 +1,4 @@
+import asyncio
 from datetime import date
 
 from dotenv import load_dotenv
@@ -9,6 +10,8 @@ from pydantic import BaseModel
 from data.loans import loans
 from data.members import members
 from data.tools import tools
+from llm import send_message
+from llm_errors import MalformedReplyError, ask_http_error
 
 load_dotenv()
 
@@ -60,6 +63,14 @@ class LoansResponse(BaseModel):
     loans: list[Loan]
 
 
+class AskRequest(BaseModel):
+    question: str
+
+
+class AskResponse(BaseModel):
+    answer: str
+
+
 # FastAPI responds 422 to an invalid request (e.g. a non-integer id) by
 # default; this API uses 400 Bad Request instead.
 @app.exception_handler(RequestValidationError)
@@ -105,5 +116,43 @@ def get_overdue_loans() -> LoansResponse:
     return {"loans": overdue}
 
 
-# The week's running feature - POST /api/ask - should be added here
-# then extended in place as we work through the tasks up to Day 5
+SYSTEM_PROMPT = (
+    "You are the Neighbourhood Tool Library's assistant. Be friendly and concise. "
+    "You can explain which kinds of tools suit a project. You have no access to the "
+    "library's catalogue, loan records or policies. For questions about this library's "
+    "stock, availability, loan lengths, dates, prices or rules, explicitly say you cannot "
+    "check that detail and suggest contacting the library. Give no guesses, typical values "
+    "or ranges in these answers. For example, for 'How long can I borrow a sander?' say "
+    "'I can't verify the sander's loan period. Please check with the library for its current "
+    "borrowing terms.' Gently redirect unrelated questions."
+)
+ASK_TIMEOUT_SECONDS = 20
+ASK_TEMPERATURE = 0.4
+ASK_TOP_P = 0.9
+
+
+@app.post("/api/ask")
+async def ask(body: AskRequest) -> AskResponse:
+    question = body.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Please enter a question.")
+    if len(body.question) > 500:
+        raise HTTPException(status_code=400, detail="Keep your question to 500 characters or fewer.")
+
+    try:
+        # Moderate temperature and top-p allow friendly phrasing while limiting unlikely wording.
+        reply = await asyncio.wait_for(
+            send_message(
+                system=SYSTEM_PROMPT,
+                messages=[{"role": "user", "content": question}],
+                temperature=ASK_TEMPERATURE,
+                top_p=ASK_TOP_P,
+            ),
+            timeout=ASK_TIMEOUT_SECONDS,
+        )
+        answer = reply.get("content")
+        if not isinstance(answer, str) or not answer.strip():
+            raise MalformedReplyError("The model returned no answer text.")
+        return AskResponse(answer=answer.strip())
+    except Exception as err:
+        raise ask_http_error(err) from err

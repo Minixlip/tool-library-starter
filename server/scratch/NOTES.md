@@ -78,3 +78,22 @@ After the fix
 All six turns finished. The request carries one catalogue, and the saved history grows by one question and one answer per turn. The model correctly said the Angle Grinder (ID 10) was available and the Rototiller (ID 15) was unavailable. It still misclassified the Hand Saw and Staple Gun as garden tools, so the context fix leaves catalogue interpretation fallible.
 
 Moving the catalogue into the system prompt would also keep it outside the saved history while sending it once per request. Raising the budget would hide the duplicate copies for a few more turns and leave the growth rate intact.
+
+## Task 5 — HTTP contract
+
+| Request or failure | Status | Response body |
+| --- | ---: | --- |
+| Drill loan question | 200 | `{"answer":"The borrowing period for tools like a drill can vary. Typically, you might be able to borrow it for up to two weeks, but it's best to check with the library for their specific policy. You can usually find this information on their website or by contacting them directly."}` |
+| Missing question | 400 | `{"detail":"Bad request"}` |
+| Non-string question | 400 | `{"detail":"Bad request"}` |
+| Empty question | 400 | `{"detail":"Please enter a question."}` |
+| Question containing only spaces | 400 | `{"detail":"Please enter a question."}` |
+| Question with 501 characters | 400 | `{"detail":"Keep your question to 500 characters or fewer."}` |
+| Simulated 1 ms timeout | 504 | `{"detail":"The assistant took too long. Please try again."}` |
+| Simulated provider 429 | 503 | `{"detail":"The assistant is busy. Please try again shortly."}` |
+| Simulated blank model reply | 502 | `{"detail":"The assistant returned no answer. Please try again."}` |
+| Unreachable local provider | 502 | `{"detail":"The assistant is temporarily unavailable. Please try again."}` |
+
+These are curl results. The failure simulations ran on a temporary server and left no simulation code in the app. The connection-refused case uses an unused local port because local Ollama accepts any key.
+
+The three successful calls differed in wording, which is fine for conversational answers, but all three suggested two weeks despite the instruction to avoid guesses and the seed catalogue's seven-day drill period, so the baseline should score factual claims and uncertainty instead of matching exact text.
