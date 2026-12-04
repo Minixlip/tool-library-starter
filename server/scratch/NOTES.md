@@ -49,3 +49,32 @@ The schema-first prompt returned eight valid results on the first call. With the
 
 - Request 2 warrants high urgency and staff escalation because leaking petrol is an immediate hazard.
 - Request 8 also warrants high urgency and staff escalation because staff should review a same-day request involving roof damage before approving the loan.
+
+## Task 4 — Context growth
+
+Before the fix
+
+| Turn | Messages | Estimated input tokens | Increase |
+| ---: | ---: | ---: | ---: |
+| 1 | 2 | 930 | — |
+| 2 | 5 | 1,836 | 906 |
+| 3 | 8 | 2,749 | 913 |
+| 4 | 11 | 3,673 | 924 |
+| 5 | 14 | 4,583 | 910 |
+
+Each turn added three messages and about 900 estimated input tokens even though the new questions were short. `return [*messages, ...]` in `chat()` stored the catalogue with the conversation, and `return [*history, catalogue_message, ...]` in `build_messages()` appended it again. By turn 5, the repeated copies pushed the estimated input to 4,583 tokens, over the 4,000-token budget.
+
+After the fix
+
+| Turn | Messages | Estimated input tokens | Increase |
+| ---: | ---: | ---: | ---: |
+| 1 | 2 | 930 | — |
+| 2 | 4 | 948 | 18 |
+| 3 | 6 | 969 | 21 |
+| 4 | 8 | 1,010 | 41 |
+| 5 | 10 | 1,032 | 22 |
+| 6 | 12 | 1,050 | 18 |
+
+All six turns finished. The request carries one catalogue, and the saved history grows by one question and one answer per turn. The model correctly said the Angle Grinder (ID 10) was available and the Rototiller (ID 15) was unavailable. It still misclassified the Hand Saw and Staple Gun as garden tools, so the context fix leaves catalogue interpretation fallible.
+
+Moving the catalogue into the system prompt would also keep it outside the saved history while sending it once per request. Raising the budget would hide the duplicate copies for a few more turns and leave the growth rate intact.
