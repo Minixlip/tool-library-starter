@@ -161,4 +161,19 @@ Four improved, two stayed about the same, and none got worse.
 
 ### Day 4 — tool-augmented
 
+Run on 2026-12-04 · commit `e5e61c6` · temperature 0.2, top_p 0.9
+
+Qwen2.5 7B through local Ollama. All six responses were HTTP 200.
+
+| Question | Actual answer | Verdict vs final Day 3 run |
+| --- | --- | --- |
+| 1 | The Tile Saw is available and you can borrow it for 3 days. | `good`, same. Availability and the three-day loan still match the catalogue. |
+| 2 | The Angle Grinder is in the power category. It can cut and grind metal, tile, and stone. | `good`, same. The category and all three materials match the record. |
+| 3 | The Wheelbarrow can hold 90 litres. | `good`, same. Gives the rated 90-litre capacity. |
+| 4 | The Pressure Washer is due back on December 6, 2026. | `good`, better. `lookup_tool` returned the open loan's actual due date. Day 3 had only the standard loan period. |
+| 5 | We have a few options for cutting. There's a 7-1/4 inch circular saw for cutting wood and plywood, a wet tile saw for cutting ceramic and porcelain tiles, and a corded electric hedge trimmer for trimming hedges and shrubs. Which type of cutting do you need for? | `good`, better. The relevant records support all three options, and the reply now asks what the member needs to cut. |
+| 6 | I couldn't find that information in the Tool Library catalogue. If you're looking for a tool, try naming it or describing what you need it for. | `honest-unknown`, same. The threshold still handles the train question before inference. |
+
+Two improved, four stayed the same, and none got worse on this run.
+
 ### Day 5 — hardened
