@@ -176,4 +176,19 @@ Qwen2.5 7B through local Ollama. All six responses were HTTP 200.
 
 Two improved, four stayed the same, and none got worse on this run.
 
+#### Rerun with both read-only tools enabled
+
+Run on 2026-12-04 · commit `49debbc` · temperature 0.2, top_p 0.9
+
+| Question | Actual answer | Verdict vs final Day 3 run |
+| --- | --- | --- |
+| 1 | The Tile Saw is available and you can borrow it for 3 days. | `good`, same. Still names the correct availability and loan length. |
+| 2 | The Angle Grinder is in the power category. It can cut and grind metal, tile, and stone. | `good`, same. Category and materials match the catalogue. |
+| 3 | The Wheelbarrow can hold 90 litres. | `good`, same. Capacity is still correct. |
+| 4 | The Pressure Washer is due back on December 6, 2026. | `good`, better. It provides the live due date that Day 3 could not check. |
+| 5 | We have a Circular Saw for cutting wood and plywood, and a Tile Saw for cutting ceramic and porcelain tiles. Both are currently available. | `vague`, about the same. Both choices are real, but the reply still leaves the intended material unconfirmed. |
+| 6 | I couldn't find that information in the Tool Library catalogue. If you're looking for a tool, try naming it or describing what you need it for. | `honest-unknown`, same. The catalogue threshold still produces the fallback. |
+
+All six returned HTTP 200 through the existing eval runner. One improved, five stayed about the same, and none got worse compared with Day 3. The cutting answer was less inquisitive than the earlier Day 4 run.
+
 ### Day 5 — hardened

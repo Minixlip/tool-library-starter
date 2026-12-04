@@ -80,3 +80,7 @@ The regression checks verify that ordinary text containing bracket and XML-like 
 | Which tools are overdue, and is the first one available right now? | `list_overdue_loans` | The first trial inferred that the Socket Set was unavailable. Its catalogue flag is available. A focused rule in the final prompt led the rerun to give the overdue date and say it could not check availability. |
 
 A multi-step design could take the first tool ID from the overdue list and follow it with a live availability lookup. Each step would need a validated ID, an allowed read-only action, a call limit, and explicit handling when the loan and catalogue records disagree. The server's regression check confirms that it executes just the first request even when the model proposes two.
+
+## Additional defensive checks
+
+The tool-request checks cover unknown names, unexpected keys, non-integer IDs, and a proposed second call. The application skips the unknown or second function, and the final model request carries no callable tool definitions. Catalogue text containing ordinary angle brackets and a literal delimiter stays in its record. Live injection stress tests and attack success scores were outside this run.
