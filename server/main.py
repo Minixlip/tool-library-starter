@@ -146,6 +146,12 @@ SYSTEM_PROMPT = (
 ASK_TIMEOUT_SECONDS = 20
 ASK_TEMPERATURE = 0.2
 ASK_TOP_P = 0.9
+# Task 5's known out-of-scope scores stop at 0.202, below five real matches at 0.328+.
+RELEVANCE_THRESHOLD = 0.25
+NO_MATCH_ANSWER = (
+    "I couldn't find that information in the Tool Library catalogue. "
+    "If you're looking for a tool, try naming it or describing what you need it for."
+)
 
 
 def log_retrieval(question: str, matches: list[dict]) -> None:
@@ -170,6 +176,8 @@ async def ask(body: AskRequest) -> AskResponse:
         async with asyncio.timeout(ASK_TIMEOUT_SECONDS):
             matches = await asyncio.to_thread(retrieve, question)
             log_retrieval(question, matches)
+            if not matches or matches[0]["score"] < RELEVANCE_THRESHOLD:
+                return AskResponse(answer=NO_MATCH_ANSWER)
             # Low temperature keeps attention on the supplied facts.
             reply = await send_message(
                 system=grounded_prompt(matches),

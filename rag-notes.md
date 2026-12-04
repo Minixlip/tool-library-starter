@@ -51,3 +51,32 @@ The jeans question put the Pressure Washer first by 0.001 on the displayed score
 | What can mend a tear in my jeans? | Pressure Washer 0.105, Sewing Machine 0.104, Tile Saw 0.085 | You can use the Sewing Machine, a basic foot-pedal sewing machine good for simple fabric repairs and small projects. Loan period: 7 days. Availability: available. | The model used the correct second-ranked chunk despite the weak retrieval and irrelevant first result. |
 
 The missing question returned 400 with `{"detail":"Bad request"}`. The 501-character question returned 400 with `{"detail":"Keep your question to 500 characters or fewer."}`.
+
+## Task 5
+
+Before the threshold, the Edinburgh train question retrieved Generator 0.109, Socket Set 0.099 and Screwdriver Set 0.092. The model ignored them and said, “I can't verify train schedules or provide transportation information as it's not contained in the catalogue records.” That still used a model call.
+
+| Question | Best score | Should get a catalogue answer? |
+| --- | ---: | --- |
+| What can mend a tear in my jeans? | 0.105 | Yes |
+| What train should I take to Edinburgh tomorrow? | 0.109 | No |
+| Do you stock a laser level? | 0.137 | No |
+| What time do you close on Sundays? | 0.148 | No |
+| What is the weather forecast for Bristol tomorrow? | 0.171 | No |
+| How much does Tool Library membership cost? | 0.202 | No |
+| Something to dig up my vegetable patch | 0.328 | Yes |
+| I need to get up to the second storey from outside. | 0.339 | Yes |
+| Can I find the wooden beams behind my plasterboard? | 0.390 | Yes |
+| Can I borrow a mitre saw? | 0.521 | No |
+| How much can the Wheelbarrow hold? | 0.639 | Yes |
+| Is the Tile Saw available? | 0.685 | Yes |
+
+At **0.25**, all four unrelated questions fall below the threshold, and five of the six catalogue questions pass. The jeans question is a false rejection at 0.105, despite the earlier model finding the Sewing Machine among the three weak matches. The mitre saw is a false acceptance at 0.521 because related saws score highly.
+
+| Endpoint check | Observed behaviour |
+| --- | --- |
+| Edinburgh train | Returned the catalogue fallback without sending a model request. |
+| Wheelbarrow | Called the model and answered that the capacity is 90 litres. |
+| Mitre saw | Passed the threshold. The prompt led the model to say it could not verify a mitre saw and to name the Hand Saw, Circular Saw and Tile Saw as alternatives. |
+| Laser level | Fell below the threshold and returned the catalogue fallback without a model request. |
+| Jeans repair | Returned the fallback without a model request. |
