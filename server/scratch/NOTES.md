@@ -131,3 +131,14 @@ Two requests per setting to `/api/ask` with “Do you have something for cutting
 I would keep the classifier at temperature 0.2 and top-p 0.2 because it was repeatable in Task 2 and variation has little value for a fixed label. I would keep `/api/ask` at 0.4 and 0.9 to allow varied phrasing without the larger inventory guesses seen at 1.0 and 1.0. The tightest pair was still readable, but both answers were identical and repeated the same unsupported stock claims. Lower temperature concentrates probability on the leading next tokens, while tighter top-p removes more of the lower-probability tail. A concentrated distribution can make a response repeat consistently even when the underlying claim is wrong.
 
 The sweep applied endpoint settings in a temporary process. The committed endpoint still uses temperature 0.4 and top-p 0.9.
+
+## Task 9 — Loan history summary
+
+| Member ID | Model total | Python total | Model currently out | Python currently out | Tool names returned |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | 2 | 2 | 1 | 0 | Cordless Drill, Tile Saw |
+| 4 | 2 | 2 | 1 | 1 | Rototiller, Generator |
+
+Python counted the member's loan records and counted only rows with `returned_date is None` as still out. Both responses matched the schema, but the model and its summary incorrectly reported one open loan for member 1.
+
+I would trust the Python counts because they come directly from the loan records, and use the model for wording after providing it with verified totals.
