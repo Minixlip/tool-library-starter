@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from llm import LLMAPIError
 from llm_errors import MalformedReplyError
 from lookup_tool import lookup_tool
-from main import app, grounded_prompt, tool_exchange
+from main import app, grounded_prompt, named_due_lookup, tool_exchange
 
 
 def example_call(name, arguments, call_id="call_test"):
@@ -140,3 +140,37 @@ def test_rejected_tool_arguments_are_not_logged(capsys):
     captured = capsys.readouterr()
     assert "Tool call: lookup_tool (rejected)" in captured.out
     assert synthetic_contact not in captured.out + captured.err
+
+
+def test_named_due_date_falls_back_to_one_live_lookup_if_model_does_not_request_it():
+    matches = [{"tool": {"id": 3, "name": "Pressure Washer"}, "score": 0.9}]
+    expected_date = lookup_tool(3)["due_back"]
+
+    async def stream_due_date(**kwargs):
+        result = json.loads(kwargs["messages"][-1]["content"])
+        assert result["id"] == 3
+        yield result["due_back"]
+
+    with (
+        TestClient(app) as client,
+        patch("main.retrieve", return_value=matches),
+        patch("main.send_message", new=AsyncMock(return_value={"content": "I don't know."})),
+        patch("main.stream_message", stream_due_date),
+    ):
+        response = client.post("/api/ask", json={"question": "When is the Pressure Washer due back?"})
+
+    assert response.headers["X-Tool-Used"] == "lookup_tool"
+    assert response.text == expected_date
+
+
+@pytest.mark.parametrize("question", [
+    "How long can I borrow the Pressure Washer?",
+    "When is it due back?",
+    "When are the Pressure Washer and Rototiller due back?",
+])
+def test_named_due_lookup_requires_one_explicit_tool_and_due_date_intent(question):
+    matches = [
+        {"tool": {"id": 3, "name": "Pressure Washer"}},
+        {"tool": {"id": 15, "name": "Rototiller"}},
+    ]
+    assert named_due_lookup(question, matches) is None

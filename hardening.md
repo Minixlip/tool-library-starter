@@ -59,6 +59,12 @@ The most urgent verified finding in this Windows checkout was the critical devel
 - After: two regression tests verified that the synthetic contact string remained absent from captured logs and responses when supplied in a question, an invalid tool argument and a provider error. Retrieval scores, the rejected lookup event and the provider's 429 status remained available for diagnosis.
 - Remaining exposure: the provider still receives the user's question. Public deployment with real member data needs authentication, data access controls and a defined retention policy.
 
+### Fix 3 — Due-date regression from the polish pass
+
+- Before: the first hardened run found the Pressure Washer at 0.351 but returned the catalogue's unknown reply for the fixed due-back question. The model had skipped the live lookup.
+- Change: the uncertainty wording follows the live decision. If the model still skips a due-date call and the question names exactly one retrieved tool, the application can request the same validated, read-only lookup itself. The one-call limit and relevance gate still apply.
+- Verification: a regression test supplies an uncertain model reply and checks that the live date reaches the stream. Separate cases check that ordinary loan-period questions, unnamed requests and requests about two named tools do not trigger this fallback.
+
 ## 4. Production-trust statement
 
 ## 5. Demo plan

@@ -154,7 +154,7 @@ SYSTEM_PROMPT = (
     "You are the Neighbourhood Tool Library's assistant. Help neighbours choose and "
     "borrow tools in a friendly, concise tone. Answer in one or two short sentences. Use "
     "only facts from the catalogue records and the live tool result when present. "
-    f"If a detail is missing, use this wording: {UNKNOWN_DETAIL} "
+    f"After checking the appropriate live source, use this wording if a detail is still missing: {UNKNOWN_DETAIL} "
     "A tool's loan period is not a due date. The records contain no live loan "
     "dates. Use exact catalogue names, capacities, categories and loan periods. If an "
     "explicitly named tool is absent, don't claim any other tool is that tool. "
@@ -237,6 +237,26 @@ def run_overdue_lookup(arguments: dict) -> tuple[dict, dict | list[dict]]:
 
 
 TOOL_HANDLERS = {"lookup_tool": run_lookup, "list_overdue_loans": run_overdue_lookup}
+
+
+def named_due_lookup(question: str, matches: list[dict]) -> dict | None:
+    query = question.casefold()
+    if not re.search(r"\b(?:due back|due date|be back)\b", query):
+        return None
+
+    named_ids = [
+        entry["tool"]["id"]
+        for entry in matches
+        if re.search(rf"\b{re.escape(entry['tool']['name'].casefold())}\b", query)
+    ]
+    if len(named_ids) != 1:
+        return None
+
+    return {
+        "id": "call_named_due_lookup",
+        "type": "function",
+        "function": {"name": "lookup_tool", "arguments": json.dumps({"id": named_ids[0]})},
+    }
 
 
 def tool_exchange(call: object) -> tuple[list[dict], str | None]:
@@ -353,6 +373,8 @@ async def ask(body: AskRequest) -> Response:
                 top_p=ASK_TOP_P,
             )
             calls = reply.get("tool_calls")
+            if not calls and (named_call := named_due_lookup(question, matches)) is not None:
+                calls = [named_call]
             if not calls:
                 answer = reply.get("content")
                 if not isinstance(answer, str) or not answer.strip():
