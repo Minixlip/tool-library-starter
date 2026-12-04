@@ -1,4 +1,5 @@
 import asyncio
+import re
 import sys
 from contextlib import asynccontextmanager
 from datetime import date
@@ -165,6 +166,27 @@ def grounded_prompt(matches: list[dict]) -> str:
     return f"{SYSTEM_PROMPT}\n\nRetrieved catalogue records:\n{records}"
 
 
+def catalogue_answer(question: str) -> str | None:
+    query = " ".join(question.casefold().rstrip(" ?.!").split())
+    if re.fullmatch(r"(?:what|which) tools are (?:currently )?unavailable(?: right now)?", query):
+        names = [tool["name"] for tool in tools if not tool["available"]]
+        if not names:
+            return "All tools in the catalogue are currently marked available."
+        return f'Tools marked unavailable: {", ".join(names)}.'
+
+    category_question = re.fullmatch(
+        r"(?:what|which) ([a-z]+) tools (?:do you have|are in the catalogue|are there)",
+        query,
+    )
+    if category_question:
+        category = category_question[1]
+        names = [tool["name"] for tool in tools if tool["category"] == category]
+        if names:
+            return f'{category.capitalize()} tools in the catalogue: {", ".join(names)}.'
+
+    return None
+
+
 @app.post("/api/ask")
 async def ask(body: AskRequest) -> AskResponse:
     question = body.question.strip()
@@ -174,6 +196,11 @@ async def ask(body: AskRequest) -> AskResponse:
         raise HTTPException(status_code=400, detail="Keep your question to 500 characters or fewer.")
 
     try:
+        catalogue_reply = catalogue_answer(question)
+        if catalogue_reply is not None:
+            print(f"Catalogue lookup {question!r}: answered from catalogue data", flush=True)
+            return AskResponse(answer=catalogue_reply)
+
         async with asyncio.timeout(ASK_TIMEOUT_SECONDS):
             matches = await asyncio.to_thread(retrieve, question)
             log_retrieval(question, matches)

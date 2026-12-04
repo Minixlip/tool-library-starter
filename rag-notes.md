@@ -127,3 +127,15 @@ The three questions were “How much can the Wheelbarrow hold?”, “Do you hav
 | Jeans repair | 5 | Yes, Sewing Machine at rank two | 1,308 | You can use the Sewing Machine for simple fabric repairs and small projects. It might be suitable for mending a tear in your jeans. Loan period is 7 days and it is currently available. |
 
 I would keep **k = 3**. One record was enough for a clear capacity question, but it excluded the Sewing Machine and limited the cutting reply to wood. Five records added another 309–338 prompt characters and several irrelevant entries. Three covered the useful alternatives without that extra context.
+
+## Extension 4 — Catalogue-wide questions
+
+| Question | Original retrieval | Original answer | After fix |
+| --- | --- | --- | --- |
+| Which tools are currently unavailable? | Screwdriver Set 0.346, Hedge Trimmer 0.261, Angle Grinder 0.252 | None of the tools listed are currently unavailable. The Screwdriver Set, Hedge Trimmer, and Angle Grinder are all available for borrowing. | Tools marked unavailable: Pressure Washer, Rototiller. |
+| What garden tools do you have? | Screwdriver Set 0.428, Hedge Trimmer 0.420, Leaf Blower 0.373 | We have a Leaf Blower and a Hedge Trimmer in the garden category. | Garden tools in the catalogue: Wheelbarrow, Leaf Blower, Rototiller. |
+| Is the pressure washer available right now? | Pressure Washer 0.529, Paint Sprayer 0.181, Sewing Machine 0.171 | The pressure washer is currently unavailable. | The pressure washer is unavailable right now. |
+
+Each vector describes one tool, but these list questions need a filter over the entire catalogue. Three individually similar records cannot establish that the resulting list is complete, and the wrong set gave the model a reason to guess the Hedge Trimmer's category.
+
+Recognised availability and category lists now use the source fields in Python, without embedding or generation. The single-tool question still retrieved the same three records in the same order and answered correctly. This shortcut recognises specific question forms, so other wording can still fall through to similarity search.
