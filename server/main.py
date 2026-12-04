@@ -1,16 +1,17 @@
 import asyncio
+import sys
 from datetime import date
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 from data.loans import loans
 from data.members import members
 from data.tools import tools
-from llm import send_message
+from llm import send_message, stream_message
 from llm_errors import MalformedReplyError, ask_http_error
 
 load_dotenv()
@@ -156,3 +157,39 @@ async def ask(body: AskRequest) -> AskResponse:
         return AskResponse(answer=answer.strip())
     except Exception as err:
         raise ask_http_error(err) from err
+
+
+@app.post("/api/ask/stream", response_class=StreamingResponse)
+async def ask_stream(body: AskRequest) -> StreamingResponse:
+    question = body.question.strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="Please enter a question.")
+    if len(body.question) > 500:
+        raise HTTPException(status_code=400, detail="Keep your question to 500 characters or fewer.")
+
+    tokens = stream_message(
+        system=SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": question}],
+        temperature=ASK_TEMPERATURE,
+        top_p=ASK_TOP_P,
+    )
+    try:
+        first = await asyncio.wait_for(anext(tokens), timeout=ASK_TIMEOUT_SECONDS)
+    except StopAsyncIteration as err:
+        raise ask_http_error(MalformedReplyError("The model returned no stream text.")) from err
+    except Exception as err:
+        await tokens.aclose()
+        raise ask_http_error(err) from err
+
+    async def rest():
+        try:
+            yield first
+            async for token in tokens:
+                yield token
+        except Exception as err:
+            print(f"Tool Library stream failed after opening: {err!r}", file=sys.stderr)
+            yield "\n\nThe answer was cut off. Please try again."
+        finally:
+            await tokens.aclose()
+
+    return StreamingResponse(rest(), media_type="text/plain")

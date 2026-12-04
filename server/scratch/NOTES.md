@@ -97,3 +97,14 @@ Moving the catalogue into the system prompt would also keep it outside the saved
 These are curl results. The failure simulations ran on a temporary server and left no simulation code in the app. The connection-refused case uses an unused local port because local Ollama accepts any key.
 
 The three successful calls differed in wording, which is fine for conversational answers, but all three suggested two weeks despite the instruction to avoid guesses and the seed catalogue's seven-day drill period, so the baseline should score factual claims and uncertainty instead of matching exact text.
+
+## Task 7 — Streaming
+
+The borrowing question returned HTTP 200 with `text/plain; charset=utf-8`. Unbuffered `curl -N` delivered 142 separate reads, starting about 0.59 seconds into the request and ending at 2.14 seconds. These are observed socket reads, which can group model pieces together. Blank and 501-character questions returned 400 with the same details as the JSON route.
+
+| Simulated failure | HTTP status | What curl received |
+| --- | ---: | --- |
+| Before the first piece | 502 | `{"detail":"The assistant is temporarily unavailable. Please try again."}` |
+| After the third piece | 200 | `One two three.`, followed by a blank line and `The answer was cut off. Please try again.` |
+
+Waiting for the first piece before returning the response lets FastAPI set an error status. Once the 200 headers have been sent, the server can only finish the text with a readable error notice.
