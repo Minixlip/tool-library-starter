@@ -23,3 +23,19 @@ Sample chunk:
 “Something to dig up my vegetable patch” scored **0.186444** against the Rototiller's name and **0.327764** against the full chunk. The description connects digging to breaking up soil and planting.
 
 Uvicorn printed `Embedded 18 tools in 749ms` before startup completed. A drill question still returned the Day 2 JSON response shape.
+
+## Task 3
+
+| Question | Expected top | Actual top 3 (scores) | Top 1 right? | Expected in top 3? |
+| --- | --- | --- | --- | --- |
+| What can mend a tear in my jeans? | Sewing Machine | Pressure Washer 0.105, Sewing Machine 0.104, Tile Saw 0.085 | No | Yes |
+| Something to dig up my vegetable patch | Rototiller | Rototiller 0.328, Leaf Blower 0.295, Angle Grinder 0.191 | Yes | Yes |
+| I need to get up to the second storey from outside. | Extendable Ladder | Extendable Ladder 0.339, Angle Grinder 0.190, Circular Saw 0.166 | Yes | Yes |
+| Can I find the wooden beams behind my plasterboard? | Stud Finder | Stud Finder 0.390, Hand Saw 0.227, Socket Set 0.219 | Yes | Yes |
+| Is the Tile Saw available? | Tile Saw | Tile Saw 0.685, Circular Saw 0.467, Hand Saw 0.466 | Yes | Yes |
+| When is the Pressure Washer due back? | Pressure Washer | Pressure Washer 0.577, Paint Sprayer 0.199, Sewing Machine 0.157 | Yes | Yes |
+| What train should I take to Edinburgh tomorrow? | None | Generator 0.109, Socket Set 0.099, Screwdriver Set 0.092 | No | — |
+| What is the weather forecast for Bristol tomorrow? | None | Wheelbarrow 0.171, Socket Set 0.138, Rototiller 0.112 | No | — |
+| Can I borrow a mitre saw? | None (not stocked) | Hand Saw 0.521, Circular Saw 0.446, Tile Saw 0.399 | No | — |
+
+The jeans question put the Pressure Washer first by 0.001 on the displayed scores. “Mend a tear in my jeans” shares few clues with “simple fabric repairs”, so the correct Sewing Machine was a weak second. The train and weather questions returned arbitrary neighbours because a nearest-neighbour search always has a highest score, and “mitre saw” scored much higher because the catalogue has several similar saws.

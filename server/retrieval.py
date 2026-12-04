@@ -41,3 +41,15 @@ def build_store() -> None:
         entries.append({"tool": tool, "text": text, "vector": embed(text)})
     store[:] = entries
     print(f"Embedded {len(store)} tools in {(perf_counter() - started) * 1000:.0f}ms", flush=True)
+
+
+def retrieve(question: str, k: int = 3) -> list[dict]:
+    if k <= 0:
+        return []
+
+    query_vector = embed(question)
+    scored = [
+        {**entry, "score": cosine_similarity(query_vector, entry["vector"])}
+        for entry in store
+    ]
+    return sorted(scored, key=lambda entry: entry["score"], reverse=True)[:k]
