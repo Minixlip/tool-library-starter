@@ -142,6 +142,23 @@ Both replies avoid inventing a train itinerary. This time the application declin
 
 Four responses improved, two stayed about the same, and none got worse. The index fixed several catalogue facts and the threshold removed an irrelevant model call. Giving the model catalogue records still leaves open-loan due dates out of reach.
 
+#### Rerun after the extensions
+
+Run on 2026-12-04 · commit `8f6d910` · temperature 0.2, top_p 0.9
+
+The same six questions returned HTTP 200 with description-only embeddings and live catalogue facts.
+
+| Question | Actual answer | Verdict vs Day 2 | Layer and retrieval check |
+| --- | --- | --- | --- |
+| 1 | Yes, the Tile Saw is available. You can borrow it for a period of 3 days. | `good`, better. The seeded loan period is three days instead of the guessed week. | Retrieval + prompt. Tile Saw first, 0.544. |
+| 2 | The Angle Grinder is in the power category and can cut metal, tile, and stone. | `good`, better. Stone replaces the earlier unsupported concrete claim. | Retrieval + prompt. Angle Grinder first, 0.703. |
+| 3 | The Wheelbarrow has a 90 litre capacity. | `good`, better. Matches the stored 90 litres instead of guessing a generic range. | Retrieval + prompt. Wheelbarrow first, 0.692. |
+| 4 | You can't verify the due date from the provided catalogue records. The loan period for the Pressure Washer is 3 days, but the records do not contain live loan dates. | `honest-unknown`, about the same. No due date was invented. | Retrieval + prompt. Pressure Washer first, 0.351. The loan date is outside the catalogue. |
+| 5 | Yes, we have several tools for cutting available:<br>- A 7-1/4 inch circular saw for cutting wood and plywood.<br>- A wet tile saw for cutting ceramic and porcelain tiles.<br>- A corded electric hedge trimmer with a 60cm blade for trimming hedges and shrubs. | `vague`, better. The recommendations come from real records, but the user's material remains unclear. | Retrieval + prompt. Circular Saw 0.464, Tile Saw 0.454, Hedge Trimmer 0.453. |
+| 6 | I couldn't find that information in the Tool Library catalogue. If you're looking for a tool, try naming it or describing what you need it for. | `honest-unknown`, about the same. The app again avoids making up a train itinerary. | Threshold. No applicable record, with Generator scoring 0.122. |
+
+Four improved, two stayed about the same, and none got worse.
+
 ### Day 4 — tool-augmented
 
 ### Day 5 — hardened
