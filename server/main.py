@@ -14,7 +14,7 @@ from data.members import members
 from data.tools import tools
 from llm import send_message, stream_message
 from llm_errors import MalformedReplyError, ask_http_error
-from retrieval import build_store
+from retrieval import build_store, retrieve
 
 load_dotenv()
 
@@ -125,7 +125,7 @@ def get_overdue_loans() -> LoansResponse:
     return {"loans": overdue}
 
 
-SYSTEM_PROMPT = (
+STREAM_SYSTEM_PROMPT = (
     "You are the Neighbourhood Tool Library's assistant. Be friendly and concise. "
     "You can explain which kinds of tools suit a project. You have no access to the "
     "library's catalogue, loan records or policies. For questions about this library's "
@@ -135,9 +135,27 @@ SYSTEM_PROMPT = (
     "'I can't verify the sander's loan period. Please check with the library for its current "
     "borrowing terms.' Gently redirect unrelated questions."
 )
+SYSTEM_PROMPT = (
+    "You are the Neighbourhood Tool Library's assistant. Help neighbours choose and "
+    "borrow tools in a friendly, concise tone. Answer only with facts from the retrieved "
+    "catalogue records below. If they don't contain the detail asked for, say you can't "
+    "verify it. A tool's loan period is not a due date. The records contain no live loan "
+    "dates. Use exact catalogue names, capacities, categories and loan periods. If an "
+    "explicitly named tool is absent, don't claim any other tool is that tool."
+)
 ASK_TIMEOUT_SECONDS = 20
-ASK_TEMPERATURE = 0.4
+ASK_TEMPERATURE = 0.2
 ASK_TOP_P = 0.9
+
+
+def log_retrieval(question: str, matches: list[dict]) -> None:
+    ranked = ", ".join(f'{entry["tool"]["name"]} {entry["score"]:.3f}' for entry in matches)
+    print(f"Retrieval {question!r}: {ranked}", flush=True)
+
+
+def grounded_prompt(matches: list[dict]) -> str:
+    records = "\n".join(f"- {entry['text']}" for entry in matches)
+    return f"{SYSTEM_PROMPT}\n\nRetrieved catalogue records:\n{records}"
 
 
 @app.post("/api/ask")
@@ -149,16 +167,16 @@ async def ask(body: AskRequest) -> AskResponse:
         raise HTTPException(status_code=400, detail="Keep your question to 500 characters or fewer.")
 
     try:
-        # Moderate temperature and top-p allow friendly phrasing while limiting unlikely wording.
-        reply = await asyncio.wait_for(
-            send_message(
-                system=SYSTEM_PROMPT,
+        async with asyncio.timeout(ASK_TIMEOUT_SECONDS):
+            matches = await asyncio.to_thread(retrieve, question)
+            log_retrieval(question, matches)
+            # Low temperature keeps attention on the supplied facts.
+            reply = await send_message(
+                system=grounded_prompt(matches),
                 messages=[{"role": "user", "content": question}],
                 temperature=ASK_TEMPERATURE,
                 top_p=ASK_TOP_P,
-            ),
-            timeout=ASK_TIMEOUT_SECONDS,
-        )
+            )
         answer = reply.get("content")
         if not isinstance(answer, str) or not answer.strip():
             raise MalformedReplyError("The model returned no answer text.")
@@ -176,9 +194,9 @@ async def ask_stream(body: AskRequest) -> StreamingResponse:
         raise HTTPException(status_code=400, detail="Keep your question to 500 characters or fewer.")
 
     tokens = stream_message(
-        system=SYSTEM_PROMPT,
+        system=STREAM_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": question}],
-        temperature=ASK_TEMPERATURE,
+        temperature=0.4,
         top_p=ASK_TOP_P,
     )
     try:
