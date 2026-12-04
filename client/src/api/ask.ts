@@ -22,7 +22,12 @@ export async function askQuestion(
     body: JSON.stringify({ question }),
     signal,
   });
-  if (!response.ok) throw await toApiError(response);
+  if (!response.ok) {
+    const fallback = response.status >= 500
+      ? "The assistant is temporarily unavailable. Please try again."
+      : undefined;
+    throw await toApiError(response, fallback);
+  }
   if (!response.body) throw new Error("The assistant didn't send a response body.");
   const toolUsed = response.headers.get("X-Tool-Used");
   if (toolUsed) onToolUsed(toolUsed);

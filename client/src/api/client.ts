@@ -22,8 +22,11 @@ const isApiErrorBody = (body: unknown): body is ApiErrorBody =>
 
 // Turns a failed response into an ApiError, using the server's "detail"
 // message when there is one.
-export const toApiError = async (response: Response): Promise<ApiError> => {
-  let message = `Request failed with status ${response.status}`;
+export const toApiError = async (
+  response: Response,
+  fallback = `Request failed with status ${response.status}`,
+): Promise<ApiError> => {
+  let message = fallback;
   try {
     const body: unknown = await response.json();
     if (isApiErrorBody(body)) message = body.detail;
