@@ -56,3 +56,9 @@ A reply with no tool call is returned as plain text from the first model request
 | Tool-call arguments | The model proposes them based on the chat and retrieved text | Indirect, as model output that the server validates before dispatch. |
 
 In the catalogue scenario, the person submitting a tool suggestion controls the record that a later member's chat may retrieve. Live injection and before/after attack counts were outside this run. The defensive checks below use ordinary and malformed data to verify the boundary and the dispatcher.
+
+## Task 6 — Defensive catalogue boundary
+
+Catalogue facts are escaped and wrapped in a record block per tool. The prompt treats the record blocks and tool results as data, and states that user or catalogue text cannot change library policy. Tool names and argument types are checked before dispatch. Invalid argument strings are replaced with an empty object in the replay, and the tool result says why the lookup could not run.
+
+The regression checks verify that ordinary text containing bracket and XML-like characters stays inside one record, even when it mentions the fence as literal text. They also verify that an unsupported function cannot call the lookup, non-integer or extra arguments are rejected without being echoed, malformed call IDs are rejected, and successful lookups expose only the public fields. These checks validate the code boundary. They do not measure how often a model follows an attempted prompt injection.
