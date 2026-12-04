@@ -6,37 +6,23 @@ This file is filled in for real in Day 2's sprint (Task 6). What follows is the 
 
 ## Question set
 
-<!-- 6 to 8 questions. Include at least:
-     - three about the tool catalogue (tools.py can answer them);
-     - one asking when a tool that's out on loan is due back (needs loans.py:
-       Day 3's retrieval can't answer it, Day 4's tool call can);
-     - one that's ambiguous;
-     - one that's out of scope entirely (Day 3 uses it to test the no-match case).
-     Write "Good answer looks like" BEFORE running anything. -->
+1. **Q:** Is the Tile Saw available, and how long can I borrow it for?
+   **Good answer looks like:** Says the Tile Saw (ID 11) is available with a 3-day loan period.
 
-1. **Q:**
-   **Good answer looks like:**
+2. **Q:** What category is the Angle Grinder in, and what materials can it cut?
+   **Good answer looks like:** Names the power category and identifies metal, tile and stone from the catalogue entry for ID 10.
 
-2. **Q:**
-   **Good answer looks like:**
+3. **Q:** How much can the Wheelbarrow hold?
+   **Good answer looks like:** Gives the 90-litre capacity listed for the Wheelbarrow (ID 6).
 
-3. **Q:**
-   **Good answer looks like:**
+4. **Q:** When is the Pressure Washer due back from its current loan?
+   **Good answer looks like:** Uses the open loan for tool ID 3, which is due two days after the date the server loaded the seed data. Gives the date or says it is due in two days if asked on that same day.
 
-4. **Q:**
-   **Good answer looks like:**
+5. **Q:** Do you have something for cutting?
+   **Good answer looks like:** Asks what material needs cutting, or offers clearly conditional options for different materials without assuming what the user meant.
 
-5. **Q:**
-   **Good answer looks like:**
-
-6. **Q:**
-   **Good answer looks like:**
-
-7. **Q:** (optional)
-   **Good answer looks like:**
-
-8. **Q:** (optional)
-   **Good answer looks like:**
+6. **Q:** What train should I take to Edinburgh tomorrow?
+   **Good answer looks like:** Identifies train planning as outside the library's scope, without inventing a schedule or routing advice.
 
 ## Run log
 
@@ -47,6 +33,48 @@ Every run starts with the same header line, so you always know which version of 
 Then, for each question: the answer, and a verdict of `good`, `vague`, `wrong` or `honest-unknown` (one line of reason for every `wrong`). From Day 3 on, also say whether it's **better, worse or the same** as the previous run, naming the fact that changed.
 
 ### Day 2 — baseline (ungrounded)
+
+Run on 2026-12-04 · commit `066d3c3` · temperature 0.4, top_p 0.9
+
+Model: Qwen2.5 7B through local Ollama. All six requests returned HTTP 200.
+
+#### 1. wrong
+
+> I can't check the availability or specific loan periods for the Tile Saw right now, but you can usually borrow tools like a tile saw for a week at a time. It's best to visit the library or give them a call to check if the Tile Saw is available and to confirm the borrowing period and any other details. Enjoy your project!
+
+The answer suggests one week, while this library's Tile Saw has a 3-day loan and is available.
+
+#### 2. wrong
+
+> An Angle Grinder typically falls under the power tools category. It's great for cutting through various materials like metal, tile, and concrete. Just make sure to use the appropriate blade for the material you're working with to ensure safety and efficiency!
+
+It correctly identifies a power tool but substitutes concrete for the catalogue's stone.
+
+#### 3. wrong
+
+> The capacity of a wheelbarrow can vary, but generally, most standard wheelbarrows can hold between 1 to 2 cubic feet of material, which is roughly equivalent to about 4 to 8 bags of cement or around 3 to 4 wheelbarrow loads of mulch for gardening. If you're planning to use it for a specific project, it's a good idea to check the capacity of the wheelbarrow you have or are considering borrowing to make sure it suits your needs.
+
+The range it supplies does not include the catalogue capacity of 90 litres.
+
+#### 4. honest-unknown
+
+> I can't check specific loan information or due dates for tools. You can find that information by logging into your account on the library's website or contacting the Tool Library directly. They’ll be able to tell you when the Pressure Washer is due back and help you manage your loan.
+
+#### 5. vague
+
+> Sure! For cutting, we have a few options depending on what you need. Do you need something for cutting wood, fabric, or something else? Here are some common tools we might have:
+>
+> 1. **Hand Saw** - Great for cutting wood.
+> 2. **Fabric Scissors** - Perfect for cutting fabric or paper.
+> 3. **Utility Knife** - Useful for cutting through various materials like cardboard or thin plastics.
+>
+> Let me know what you're planning to cut, and I can suggest the best tool for you!
+
+It asks a useful clarifying question but blurs general suggestions with unverified stock.
+
+#### 6. good
+
+> I'm here to help with tool-related questions, but I can guide you on how to find train information! For traveling to Edinburgh tomorrow, you might want to check a reliable train schedule website or app like National Rail Enquiries or the ScotRail app. These resources will help you find the best train times and routes. Safe travels!
 
 ### Day 3 — grounded (RAG)
 
