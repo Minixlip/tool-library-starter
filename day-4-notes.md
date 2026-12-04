@@ -32,3 +32,16 @@ The server reads the first nonblank piece before committing the response headers
 | Error before text | Stopping the isolated backend produced a readable “Request failed with status 502” on the assistant's turn. |
 | Error part-way | The three-chunk test kept “Yes, you” and displayed “The answer was cut off. Please try again.” The protocol marker was absent from the bubble. |
 | Stopped | Pressing Stop kept “For cutting tile” and displayed “Answer stopped.” The FastAPI terminal logged that the client disconnected during the stream. |
+
+## Task 4 — Live tool lookup
+
+| Question | Tool used | Observed answer |
+| --- | --- | --- |
+| When is the pressure washer due back? | `lookup_tool`, ID 3 | The pressure washer is due back on December 6, 2026. |
+| Is the rototiller available right now? | `lookup_tool`, ID 15 | The rototiller is currently unavailable. It is due back on December 5, 2026. |
+| What could I use to trim a hedge? | None | Recommends the corded Hedge Trimmer with a 60cm blade. |
+| What train should I take to Edinburgh tomorrow? | None | The application returned its no-match text without asking the model. |
+
+The actual execution line was `result = lookup_tool(arguments["id"])`. FastAPI sent `X-Tool-Used: lookup_tool` for the successful lookup, and React displayed “Checked live data” beside the due date. The tool reads a catalogue record and at most the public due date from its open loans.
+
+A reply with no tool call is returned as plain text from the first model request. It arrives together and saves a second inference call. A multi-step agent would repeat the choose-and-check cycle after each result, but this assistant caps it at one tool call and keeps the final generation step read-only.

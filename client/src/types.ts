@@ -59,6 +59,7 @@ export interface AssistantMessage {
   text: string;
   status: "waiting" | "streaming" | "done" | "error" | "stopped";
   error?: string;
+  toolUsed?: string;
 }
 
 export type ChatMessage = UserMessage | AssistantMessage;

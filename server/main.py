@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import re
 import sys
@@ -15,8 +16,9 @@ from pydantic import BaseModel, StrictBool
 from data.loans import loans
 from data.members import members
 from data.tools import tools
-from llm import stream_message
+from llm import send_message, stream_message
 from llm_errors import MalformedReplyError, ask_http_error
+from lookup_tool import LOOKUP_TOOL, lookup_tool
 from retrieval import build_store, refresh_tool, retrieve, tool_to_prompt_text
 
 load_dotenv()
@@ -156,7 +158,12 @@ SYSTEM_PROMPT = (
     "catalogue records below. If they don't contain the detail asked for, say you can't "
     "verify it. A tool's loan period is not a due date. The records contain no live loan "
     "dates. Use exact catalogue names, capacities, categories and loan periods. If an "
-    "explicitly named tool is absent, don't claim any other tool is that tool."
+    "explicitly named tool is absent, don't claim any other tool is that tool. "
+    "When asked when a named tool is due back or whether it is available right now, "
+    "call lookup_tool with the matching ID before answering. For recommendations or standard "
+    "loan lengths, use the catalogue facts directly. IDs are for tool calls only. "
+    "After a tool result arrives, answer in plain language using its live facts. "
+    "If it returns an error, say you could not check the live detail."
 )
 ASK_TIMEOUT_SECONDS = 20
 ASK_TEMPERATURE = 0.2
@@ -179,7 +186,8 @@ def log_retrieval(question: str, matches: list[dict]) -> None:
 
 def grounded_prompt(matches: list[dict]) -> str:
     records = "\n".join(
-        f"- {tool_to_prompt_text(find_tool(entry['tool']['id']))}" for entry in matches
+        f"- ID {entry['tool']['id']}: {tool_to_prompt_text(find_tool(entry['tool']['id']))}"
+        for entry in matches
     )
     return f"{SYSTEM_PROMPT}\n\nRetrieved catalogue records:\n{records}"
 
@@ -203,6 +211,45 @@ def catalogue_answer(question: str) -> str | None:
             return f'{category.capitalize()} tools in the catalogue: {", ".join(names)}.'
 
     return None
+
+
+def tool_exchange(call: object) -> tuple[list[dict], str | None]:
+    print(f"Requested tool call: {call!r}", flush=True)
+    if not isinstance(call, dict) or not isinstance(call.get("id"), str) or not call["id"]:
+        raise MalformedReplyError("The provider sent a tool call without a valid ID.")
+    function = call.get("function")
+    if not isinstance(function, dict) or not isinstance(function.get("name"), str):
+        raise MalformedReplyError("The provider sent a tool call without a function name.")
+
+    name = function["name"]
+    try:
+        arguments = json.loads(function.get("arguments"))
+    except (json.JSONDecodeError, TypeError):
+        arguments = None
+
+    safe_arguments = {}
+    if name != "lookup_tool":
+        result = {"error": "This tool is not supported."}
+    elif not isinstance(arguments, dict) or arguments.keys() != {"id"}:
+        result = {"error": "Pass exactly one integer tool ID."}
+    else:
+        if type(arguments["id"]) is int:
+            safe_arguments = {"id": arguments["id"]}
+        result = lookup_tool(arguments["id"])
+
+    transcript = [
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [{
+                "id": call["id"],
+                "type": "function",
+                "function": {"name": name, "arguments": json.dumps(safe_arguments)},
+            }],
+        },
+        {"role": "tool", "tool_call_id": call["id"], "content": json.dumps(result)},
+    ]
+    return transcript, name if "error" not in result else None
 
 
 async def stream_answer(
@@ -267,6 +314,24 @@ async def ask(body: AskRequest) -> Response:
                 return PlainTextResponse(NO_MATCH_ANSWER)
 
             messages = [{"role": "user", "content": question}]
-            return await stream_answer(grounded_prompt(matches), messages)
+            system = grounded_prompt(matches)
+            reply = await send_message(
+                system=system,
+                messages=messages,
+                tools=[LOOKUP_TOOL],
+                temperature=ASK_TEMPERATURE,
+                top_p=ASK_TOP_P,
+            )
+            calls = reply.get("tool_calls")
+            if not calls:
+                answer = reply.get("content")
+                if not isinstance(answer, str) or not answer.strip():
+                    raise MalformedReplyError("The model returned no answer text.")
+                return PlainTextResponse(answer.strip())
+            if not isinstance(calls, list):
+                raise MalformedReplyError("The provider sent an invalid tool call list.")
+            exchange, tool_used = tool_exchange(calls[0])
+            headers = {"X-Tool-Used": tool_used} if tool_used else None
+            return await stream_answer(system, [*messages, *exchange], headers)
     except Exception as err:
         raise ask_http_error(err) from err

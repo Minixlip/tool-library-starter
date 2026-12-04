@@ -14,6 +14,7 @@ export async function askQuestion(
   question: string,
   signal: AbortSignal,
   onText: (text: string) => void,
+  onToolUsed: (tool: string) => void,
 ) {
   const response = await fetch("/api/ask", {
     method: "POST",
@@ -23,6 +24,8 @@ export async function askQuestion(
   });
   if (!response.ok) throw await toApiError(response);
   if (!response.body) throw new Error("The assistant didn't send a response body.");
+  const toolUsed = response.headers.get("X-Tool-Used");
+  if (toolUsed) onToolUsed(toolUsed);
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();

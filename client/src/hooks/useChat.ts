@@ -25,7 +25,7 @@ export function useChat() {
       { id: assistantId, role: "assistant", text: "", status: "waiting" },
     ]);
 
-    function updateAnswer(update: Partial<Pick<AssistantMessage, "text" | "status" | "error">>) {
+    function updateAnswer(update: Partial<Pick<AssistantMessage, "text" | "status" | "error" | "toolUsed">>) {
       setMessages((previous) =>
         previous.map((message) =>
           message.role === "assistant" && message.id === assistantId ? { ...message, ...update } : message
@@ -34,9 +34,14 @@ export function useChat() {
     }
 
     try {
-      const text = await askQuestion(question, controller.signal, (text) => {
-        if (text) updateAnswer({ text, status: "streaming" });
-      });
+      const text = await askQuestion(
+        question,
+        controller.signal,
+        (text) => {
+          if (text) updateAnswer({ text, status: "streaming" });
+        },
+        (toolUsed) => updateAnswer({ toolUsed }),
+      );
       updateAnswer({ text, status: "done" });
     } catch (error) {
       if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
