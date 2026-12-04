@@ -80,3 +80,11 @@ At **0.25**, all four unrelated questions fall below the threshold, and five of 
 | Mitre saw | Passed the threshold. The prompt led the model to say it could not verify a mitre saw and to name the Hand Saw, Circular Saw and Tile Saw as alternatives. |
 | Laser level | Fell below the threshold and returned the catalogue fallback without a model request. |
 | Jeans repair | Returned the fallback without a model request. |
+
+## Task 6
+
+Four of the fixed questions improved, two stayed about the same, and none got worse. In the eval, every improved answer used a relevant record. Outside that set, the jeans response in Task 4 was a useful warning: the model answered from the Sewing Machine at rank two while the Pressure Washer scored first, and Task 5 rejected that low-confidence question altogether.
+
+Retrieval found the Pressure Washer, but the answer led with its ordinary three-day loan period instead of telling the user whether it was available. The ladder response in Task 4 also went beyond the retrieved six-metre reach by assuming it would reach the user's second storey.
+
+With another hour I would test better chunk text for paraphrases, starting by giving the Sewing Machine's description recognisable catalogue terms for mending a tear or repairing jeans. That could lift a genuine match without lowering the threshold for unrelated questions.

@@ -78,6 +78,70 @@ It asks a useful clarifying question but blurs general suggestions with unverifi
 
 ### Day 3 — grounded (RAG)
 
+Run on 2026-12-04 · commit `d3a6780` · temperature 0.2, top_p 0.9
+
+Model: Qwen2.5 7B through local Ollama. Embeddings: all-MiniLM-L6-v2 through the starter's local wrapper. All six requests returned HTTP 200.
+
+#### 1. good — better
+
+> Yes, the Tile Saw is available. You can borrow it for a loan period of 3 days.
+
+Day 2 suggested one week. This reply gives the recorded three days and confirms availability.
+
+- **Layer** — Retrieval + prompt
+- **Right record retrieved** — Yes, Tile Saw first (0.729).
+
+#### 2. good — better
+
+> The Angle Grinder is in the power category and can cut metal, tile, and stone.
+
+Day 2 listed concrete in place of stone. This reply gives the power category and all three materials from the record.
+
+- **Layer** — Retrieval + prompt
+- **Right record retrieved** — Yes, Angle Grinder first (0.768).
+
+#### 3. good — better
+
+> The Wheelbarrow has a 90 litre capacity.
+
+The catalogue gives 90 litres. Day 2 had guessed 1–2 cubic feet.
+
+- **Layer** — Retrieval + prompt
+- **Right record retrieved** — Yes, Wheelbarrow first (0.639).
+
+#### 4. honest-unknown — about the same
+
+> You can't verify the due date as it is not provided in the catalogue records. The loan period for the Pressure Washer is 3 days, but the records do not contain live loan dates.
+
+Both replies acknowledge that the date is unknown. The new answer adds the real standard loan period and distinguishes it from a live due date.
+
+- **Layer** — Retrieval + prompt
+- **Right record retrieved** — Yes, Pressure Washer first (0.580). The record lacks the open-loan due date.
+
+#### 5. vague — better
+
+> Yes, we have several tools for cutting available:
+>
+> - 7-1/4 inch circular saw for straight cuts through wood and plywood. Loan period: 5 days.
+> - Hedge Trimmer for trimming hedges and shrubs. Loan period: 5 days.
+> - Hand Saw for manual cutting of wood. Loan period: 14 days.
+
+Day 2 suggested possible stock such as fabric scissors and a utility knife. This reply lists three stocked tools and their correct loan lengths, while leaving the user's material or task unconfirmed.
+
+- **Layer** — Retrieval + prompt
+- **Right record retrieved** — Yes, plausible choices for wood or hedges were retrieved. The wording does not identify a single right tool.
+
+#### 6. honest-unknown — about the same
+
+> I couldn't find that information in the Tool Library catalogue. If you're looking for a tool, try naming it or describing what you need it for.
+
+Both replies avoid inventing a train itinerary. This time the application declined before calling the model.
+
+- **Layer** — Threshold
+- **Right record retrieved** — Not applicable. The best result was Generator at 0.109.
+
+Four responses improved, two stayed about the same, and none got worse. The index fixed several catalogue facts and the threshold removed an irrelevant model call. Giving the model catalogue records still leaves open-loan due dates out of reach.
+
 ### Day 4 — tool-augmented
 
 ### Day 5 — hardened
