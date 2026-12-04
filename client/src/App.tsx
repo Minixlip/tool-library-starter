@@ -1,9 +1,17 @@
+import { ChatForm } from "./components/ChatForm";
+import { ChatMessages } from "./components/ChatMessages";
+import { useChat } from "./hooks/useChat";
+import "./chat.css";
+
 function App() {
+  const { messages, busy, send } = useChat();
+
   return (
-    <div className="page">
+    <main className="page">
       <h1>Neighbourhood Tool Library</h1>
-      <p>The chat assistant gets built here on Day 4.</p>
-    </div>
+      <ChatMessages messages={messages} />
+      <ChatForm busy={busy} onSend={(question) => void send(question)} />
+    </main>
   );
 }
 

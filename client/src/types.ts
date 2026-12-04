@@ -46,3 +46,19 @@ export interface LoansResponse {
 export interface ApiErrorBody {
   detail: string;
 }
+
+export interface UserMessage {
+  id: string;
+  role: "user";
+  text: string;
+}
+
+export interface AssistantMessage {
+  id: string;
+  role: "assistant";
+  text: string;
+  status: "waiting" | "done" | "error";
+  error?: string;
+}
+
+export type ChatMessage = UserMessage | AssistantMessage;
