@@ -10,6 +10,9 @@ export function ChatMessages({ messages }: { messages: ChatMessage[] }) {
           {message.role === "assistant" && message.status === "waiting" && (
             <p role="status">Waiting for an answer…</p>
           )}
+          {message.role === "assistant" && message.status === "stopped" && (
+            <p role="status">Answer stopped.</p>
+          )}
           {message.role === "assistant" && message.error && (
             <p role="alert">{message.error}</p>
           )}

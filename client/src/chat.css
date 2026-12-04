@@ -90,5 +90,6 @@ button {
 }
 
 button:disabled { opacity: 0.5; cursor: default; }
+.secondary { color: #27503a; background: transparent; }
 button:enabled:active { transform: translateY(1px); }
 :focus-visible { outline: 2px solid #27503a; outline-offset: 3px; }

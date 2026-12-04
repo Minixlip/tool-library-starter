@@ -21,3 +21,14 @@ The Day 3 API returned the Tile Saw with a three-day loan period. Live chat expe
 | Timeout before text | 504 with JSON `detail`. |
 
 The server reads the first nonblank piece before committing the response headers. Once HTTP 200 and the first piece have gone out, the marker tells the browser that the rest of the answer was cut off.
+
+## Task 3 — Streaming in React
+
+| State | Browser observation |
+| --- | --- |
+| Waiting | The new reply displayed “Waiting for an answer…” and Send was disabled. |
+| Streaming | The first visible text was “For” during the tile-cutting request and grew to “For cutting tile”. |
+| Done | An availability-list answer finished, and entering another question enabled Send. |
+| Error before text | Stopping the isolated backend produced a readable “Request failed with status 502” on the assistant's turn. |
+| Error part-way | The three-chunk test kept “Yes, you” and displayed “The answer was cut off. Please try again.” The protocol marker was absent from the bubble. |
+| Stopped | Pressing Stop kept “For cutting tile” and displayed “Answer stopped.” The FastAPI terminal logged that the client disconnected during the stream. |

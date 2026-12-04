@@ -1,18 +1,23 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { askQuestion } from "../api/ask";
 import type { AssistantMessage, ChatMessage } from "../types";
 
 export function useChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const sending = useRef(false);
-  const busy = messages.some((message) => message.role === "assistant" && message.status === "waiting");
+  const activeRequest = useRef<AbortController | null>(null);
+  const busy = messages.some((message) =>
+    message.role === "assistant" && (message.status === "waiting" || message.status === "streaming")
+  );
+
+  useEffect(() => () => activeRequest.current?.abort(), []);
 
   async function send(question: string) {
     question = question.trim();
-    if (!question || sending.current) return;
+    if (!question || activeRequest.current) return;
 
-    sending.current = true;
+    const controller = new AbortController();
+    activeRequest.current = controller;
     const assistantId = crypto.randomUUID();
     setMessages((previous) => [
       ...previous,
@@ -20,7 +25,7 @@ export function useChat() {
       { id: assistantId, role: "assistant", text: "", status: "waiting" },
     ]);
 
-    function finish(update: Pick<AssistantMessage, "text" | "status" | "error">) {
+    function updateAnswer(update: Partial<Pick<AssistantMessage, "text" | "status" | "error">>) {
       setMessages((previous) =>
         previous.map((message) =>
           message.role === "assistant" && message.id === assistantId ? { ...message, ...update } : message
@@ -29,18 +34,23 @@ export function useChat() {
     }
 
     try {
-      const reply = await askQuestion(question);
-      finish({ text: reply.answer, status: "done" });
-    } catch (error) {
-      finish({
-        text: "",
-        status: "error",
-        error: error instanceof Error ? error.message : "The assistant could not answer. Please try again.",
+      const text = await askQuestion(question, controller.signal, (text) => {
+        if (text) updateAnswer({ text, status: "streaming" });
       });
+      updateAnswer({ text, status: "done" });
+    } catch (error) {
+      if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
+        updateAnswer({ status: "stopped" });
+      } else {
+        updateAnswer({
+          status: "error",
+          error: error instanceof Error ? error.message : "The assistant could not answer. Please try again.",
+        });
+      }
     } finally {
-      sending.current = false;
+      activeRequest.current = null;
     }
   }
 
-  return { messages, busy, send };
+  return { messages, busy, send, stop: () => activeRequest.current?.abort() };
 }

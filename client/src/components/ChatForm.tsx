@@ -3,9 +3,10 @@ import { useState } from "react";
 interface Props {
   busy: boolean;
   onSend: (question: string) => void;
+  onStop: () => void;
 }
 
-export function ChatForm({ busy, onSend }: Props) {
+export function ChatForm({ busy, onSend, onStop }: Props) {
   const [question, setQuestion] = useState("");
 
   return (
@@ -29,6 +30,7 @@ export function ChatForm({ busy, onSend }: Props) {
           maxLength={500}
         />
         <button type="submit" disabled={busy || !question.trim()}>Send</button>
+        {busy && <button className="secondary" type="button" onClick={onStop}>Stop</button>}
       </div>
     </form>
   );
