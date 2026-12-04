@@ -1,5 +1,6 @@
 import asyncio
 import sys
+from contextlib import asynccontextmanager
 from datetime import date
 
 from dotenv import load_dotenv
@@ -13,10 +14,17 @@ from data.members import members
 from data.tools import tools
 from llm import send_message, stream_message
 from llm_errors import MalformedReplyError, ask_http_error
+from retrieval import build_store
 
 load_dotenv()
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await asyncio.to_thread(build_store)
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 class Tool(BaseModel):
