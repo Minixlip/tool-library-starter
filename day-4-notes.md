@@ -7,3 +7,17 @@ The Day 3 API returned the Tile Saw with a three-day loan period. Live chat expe
 - Before guarding input, an empty submission and a submission with three spaces each added a user and assistant row. FastAPI returned 400 for both, and the assistant rows had no explanation.
 - Two quick submissions added separate waiting rows. The second answer, a direct catalogue list, appeared while the first question about cutting tile was still waiting. The rows remained in submission order.
 - With the server stopped, the Vite proxy failed the request and only the assistant's label appeared. The guarded shell shows a readable failure in that row, trims and blocks blank input, and blocks another request until the first finishes.
+
+## Task 2 — Streaming API
+
+| Check | Observed result |
+| --- | --- |
+| Tile-cutting question | 200 `text/plain`, with 29 separate reads in unbuffered curl. The answer named the Tile Saw and its three-day loan. |
+| Missing or overlong question | 400 with JSON `detail`. |
+| Weather question | 200 with the catalogue fallback as plain text. |
+| Failure after three chunks | 200, partial text “Yes, you”, then `[[stream-error]]`. |
+| Rate limit before text | 503 with JSON `detail`. |
+| Empty or whitespace-only stream | 502 with JSON `detail`. |
+| Timeout before text | 504 with JSON `detail`. |
+
+The server reads the first nonblank piece before committing the response headers. Once HTTP 200 and the first piece have gone out, the marker tells the browser that the rest of the answer was cut off.

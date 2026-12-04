@@ -1,4 +1,5 @@
 import asyncio
+import os
 import re
 import sys
 from contextlib import asynccontextmanager
@@ -8,13 +9,13 @@ from threading import Lock
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, Response, StreamingResponse
 from pydantic import BaseModel, StrictBool
 
 from data.loans import loans
 from data.members import members
 from data.tools import tools
-from llm import send_message, stream_message
+from llm import stream_message
 from llm_errors import MalformedReplyError, ask_http_error
 from retrieval import build_store, refresh_tool, retrieve, tool_to_prompt_text
 
@@ -84,10 +85,6 @@ class AskRequest(BaseModel):
     question: str
 
 
-class AskResponse(BaseModel):
-    answer: str
-
-
 # FastAPI responds 422 to an invalid request (e.g. a non-integer id) by
 # default; this API uses 400 Bad Request instead.
 @app.exception_handler(RequestValidationError)
@@ -153,16 +150,6 @@ def get_overdue_loans() -> LoansResponse:
     return {"loans": overdue}
 
 
-STREAM_SYSTEM_PROMPT = (
-    "You are the Neighbourhood Tool Library's assistant. Be friendly and concise. "
-    "You can explain which kinds of tools suit a project. You have no access to the "
-    "library's catalogue, loan records or policies. For questions about this library's "
-    "stock, availability, loan lengths, dates, prices or rules, explicitly say you cannot "
-    "check that detail and suggest contacting the library. Give no guesses, typical values "
-    "or ranges in these answers. For example, for 'How long can I borrow a sander?' say "
-    "'I can't verify the sander's loan period. Please check with the library for its current "
-    "borrowing terms.' Gently redirect unrelated questions."
-)
 SYSTEM_PROMPT = (
     "You are the Neighbourhood Tool Library's assistant. Help neighbours choose and "
     "borrow tools in a friendly, concise tone. Answer only with facts from the retrieved "
@@ -174,6 +161,8 @@ SYSTEM_PROMPT = (
 ASK_TIMEOUT_SECONDS = 20
 ASK_TEMPERATURE = 0.2
 ASK_TOP_P = 0.9
+STREAM_ERROR = "\n[[stream-error]]"
+BREAK_STREAM_AFTER = int(os.getenv("BREAK_STREAM_AFTER") or 0)
 # Task 5's out-of-scope scores stop at 0.202, and Extension 2 confirms all five
 # negative examples still fall below 0.25 when embedding descriptions only.
 RELEVANCE_THRESHOLD = 0.25
@@ -216,8 +205,49 @@ def catalogue_answer(question: str) -> str | None:
     return None
 
 
-@app.post("/api/ask")
-async def ask(body: AskRequest) -> AskResponse:
+async def stream_answer(
+    system: str, messages: list[dict], headers: dict[str, str] | None = None
+) -> StreamingResponse:
+    tokens = stream_message(
+        system=system, messages=messages, temperature=ASK_TEMPERATURE, top_p=ASK_TOP_P
+    )
+    try:
+        first = await anext(tokens)
+        while not first.strip():
+            first += await anext(tokens)
+    except StopAsyncIteration as err:
+        await tokens.aclose()
+        raise MalformedReplyError("The model returned no stream text.") from err
+    except (Exception, asyncio.CancelledError):
+        await tokens.aclose()
+        raise
+
+    async def rest():
+        try:
+            yield first
+            sent = 1
+            while True:
+                if BREAK_STREAM_AFTER and sent >= BREAK_STREAM_AFTER:
+                    raise RuntimeError("Simulated stream failure.")
+                piece = await anext(tokens, None)
+                if piece is None:
+                    break
+                yield piece
+                sent += 1
+        except asyncio.CancelledError:
+            print("The chat client disconnected during the stream.", flush=True)
+            raise
+        except Exception as err:
+            print(f"Tool Library stream failed after opening: {err!r}", file=sys.stderr)
+            yield STREAM_ERROR
+        finally:
+            await tokens.aclose()
+
+    return StreamingResponse(rest(), media_type="text/plain", headers=headers)
+
+
+@app.post("/api/ask", response_class=PlainTextResponse)
+async def ask(body: AskRequest) -> Response:
     question = body.question.strip()
     if not question:
         raise HTTPException(status_code=400, detail="Please enter a question.")
@@ -228,59 +258,15 @@ async def ask(body: AskRequest) -> AskResponse:
         catalogue_reply = catalogue_answer(question)
         if catalogue_reply is not None:
             print(f"Catalogue lookup {question!r}: answered from catalogue data", flush=True)
-            return AskResponse(answer=catalogue_reply)
+            return PlainTextResponse(catalogue_reply)
 
         async with asyncio.timeout(ASK_TIMEOUT_SECONDS):
             matches = await asyncio.to_thread(retrieve, question)
             log_retrieval(question, matches)
             if not matches or matches[0]["score"] < RELEVANCE_THRESHOLD:
-                return AskResponse(answer=NO_MATCH_ANSWER)
-            # Low temperature keeps attention on the supplied facts.
-            reply = await send_message(
-                system=grounded_prompt(matches),
-                messages=[{"role": "user", "content": question}],
-                temperature=ASK_TEMPERATURE,
-                top_p=ASK_TOP_P,
-            )
-        answer = reply.get("content")
-        if not isinstance(answer, str) or not answer.strip():
-            raise MalformedReplyError("The model returned no answer text.")
-        return AskResponse(answer=answer.strip())
+                return PlainTextResponse(NO_MATCH_ANSWER)
+
+            messages = [{"role": "user", "content": question}]
+            return await stream_answer(grounded_prompt(matches), messages)
     except Exception as err:
         raise ask_http_error(err) from err
-
-
-@app.post("/api/ask/stream", response_class=StreamingResponse)
-async def ask_stream(body: AskRequest) -> StreamingResponse:
-    question = body.question.strip()
-    if not question:
-        raise HTTPException(status_code=400, detail="Please enter a question.")
-    if len(body.question) > 500:
-        raise HTTPException(status_code=400, detail="Keep your question to 500 characters or fewer.")
-
-    tokens = stream_message(
-        system=STREAM_SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": question}],
-        temperature=0.4,
-        top_p=ASK_TOP_P,
-    )
-    try:
-        first = await asyncio.wait_for(anext(tokens), timeout=ASK_TIMEOUT_SECONDS)
-    except StopAsyncIteration as err:
-        raise ask_http_error(MalformedReplyError("The model returned no stream text.")) from err
-    except Exception as err:
-        await tokens.aclose()
-        raise ask_http_error(err) from err
-
-    async def rest():
-        try:
-            yield first
-            async for token in tokens:
-                yield token
-        except Exception as err:
-            print(f"Tool Library stream failed after opening: {err!r}", file=sys.stderr)
-            yield "\n\nThe answer was cut off. Please try again."
-        finally:
-            await tokens.aclose()
-
-    return StreamingResponse(rest(), media_type="text/plain")
