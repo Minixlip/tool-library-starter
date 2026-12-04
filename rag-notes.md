@@ -88,3 +88,9 @@ Four of the fixed questions improved, two stayed about the same, and none got wo
 Retrieval found the Pressure Washer, but the answer led with its ordinary three-day loan period instead of telling the user whether it was available. The ladder response in Task 4 also went beyond the retrieved six-metre reach by assuming it would reach the user's second storey.
 
 With another hour I would test better chunk text for paraphrases, starting by giving the Sewing Machine's description recognisable catalogue terms for mending a tear or repairing jeans. That could lift a genuine match without lowering the threshold for unrelated questions.
+
+## Extension 1 — Scored retrieval set
+
+The fixed script returned **Top-1 11/12**, **Top-3 12/12**, and **out-of-scope refused 5/5** at 0.25. These rank scores are measured before the threshold is applied to positive questions.
+
+The surprising miss was the jeans repair question. The Pressure Washer (0.105) edged out the Sewing Machine (0.104), so the rank-3 statistic looks healthy while both matches are too weak for the application to use.
