@@ -69,3 +69,14 @@ The regression checks verify that ordinary text containing bracket and XML-like 
 - An HTTP 200 with an empty body showed “The assistant sent an empty answer. Please try again.” Clicking Try again resent the same question, and the second response arrived.
 - A 47-line response stayed in view as it grew. The end-of-list marker was visible after the final line.
 - These failure cases used an isolated fixture so the main development server could stay available.
+
+## Task 8 — Overdue tools
+
+| Question | Tool used | Observed result |
+| --- | --- | --- |
+| Which tools are overdue? | `list_overdue_loans` | The Socket Set was due on 2 December 2026. |
+| When is the pressure washer due back? | `lookup_tool` | The Pressure Washer is due on 6 December 2026. |
+| Is anything overdue? | None | The best similarity was 0.108, below 0.25, so the request ended at the relevance threshold. |
+| Which tools are overdue, and is the first one available right now? | `list_overdue_loans` | The first trial inferred that the Socket Set was unavailable. Its catalogue flag is available. A focused rule in the final prompt led the rerun to give the overdue date and say it could not check availability. |
+
+A multi-step design could take the first tool ID from the overdue list and follow it with a live availability lookup. Each step would need a validated ID, an allowed read-only action, a call limit, and explicit handling when the loan and catalogue records disagree. The server's regression check confirms that it executes just the first request even when the model proposes two.

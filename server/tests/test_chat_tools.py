@@ -1,12 +1,13 @@
 import json
 import xml.etree.ElementTree as ET
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
+from fastapi.testclient import TestClient
 
 from llm_errors import MalformedReplyError
 from lookup_tool import lookup_tool
-from main import grounded_prompt, tool_exchange
+from main import app, grounded_prompt, tool_exchange
 
 
 def example_call(name, arguments, call_id="call_test"):
@@ -65,3 +66,46 @@ def test_invalid_call_id_is_rejected():
 
 def test_unknown_catalogue_id_returns_an_error():
     assert "error" in lookup_tool(999)
+
+
+def test_overdue_tool_exposes_only_public_loan_fields():
+    messages, name = tool_exchange(example_call("list_overdue_loans", "{}"))
+    assert name == "list_overdue_loans"
+    loans = json.loads(messages[1]["content"])
+    assert any(loan["tool_name"] == "Socket Set" for loan in loans)
+    assert all(set(loan) == {"tool_id", "tool_name", "due_date"} for loan in loans)
+
+
+def test_overdue_tool_rejects_extra_arguments():
+    with patch("main.list_overdue_loans") as overdue:
+        messages, name = tool_exchange(example_call("list_overdue_loans", '{"limit": 1}'))
+        overdue.assert_not_called()
+    assert name is None
+    assert "error" in json.loads(messages[1]["content"])
+
+
+def test_ask_executes_only_the_first_tool_and_streams_without_tools():
+    calls = [
+        example_call("lookup_tool", '{"id": 3}'),
+        example_call("list_overdue_loans", "{}", call_id="call_second"),
+    ]
+    observed = {}
+
+    async def final_answer(**kwargs):
+        observed.update(kwargs)
+        yield "This answer used one lookup."
+
+    with (
+        TestClient(app) as client,
+        patch("main.send_message", new=AsyncMock(return_value={"tool_calls": calls})),
+        patch("main.stream_message", final_answer),
+        patch("main.list_overdue_loans") as overdue,
+    ):
+        response = client.post("/api/ask", json={"question": "When is the pressure washer due back?"})
+        overdue.assert_not_called()
+
+    assert response.status_code == 200
+    assert response.headers["X-Tool-Used"] == "lookup_tool"
+    assert "tools" not in observed
+    assert [message["role"] for message in observed["messages"]] == ["user", "assistant", "tool"]
+    assert len(observed["messages"][1]["tool_calls"]) == 1
