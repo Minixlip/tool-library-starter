@@ -17,12 +17,12 @@ TEST_MESSAGES = [
 ]
 
 
-async def classify(message):
+async def classify(message, *, temperature=0.2, top_p=0.2):
     reply = await send_message(
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": message}],
-        temperature=0.2,
-        top_p=0.2,
+        temperature=temperature,
+        top_p=top_p,
     )
     return reply["content"].strip()
 

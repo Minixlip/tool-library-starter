@@ -108,3 +108,26 @@ The borrowing question returned HTTP 200 with `text/plain; charset=utf-8`. Unbuf
 | After the third piece | 200 | `One two three.`, followed by a blank line and `The answer was cut off. Please try again.` |
 
 Waiting for the first piece before returning the response lets FastAPI set an error status. Once the 200 headers have been sent, the server can only finish the text with a readable error notice.
+
+## Task 8 — Parameter sweep
+
+Classifier on the ambiguous hedge trimmer swap
+
+| Temperature | Top-p | Most common category | Agreeing runs |
+| ---: | ---: | --- | ---: |
+| 1.0 | 1.0 | `return_notice` | 5/5 |
+| 0.7 | 0.9 | `return_notice` | 5/5 |
+| 0.3 | 0.5 | `return_notice` | 5/5 |
+| 0.0 | 0.1 | `return_notice` | 5/5 |
+
+Two requests per setting to `/api/ask` with “Do you have something for cutting?”
+
+| Temperature | Top-p | First reply summary | Second reply summary |
+| ---: | ---: | --- | --- |
+| 0.0 | 0.1 | Suggested scissors, box cutters and utility knives, and asked for the specific task. | Word-for-word identical. |
+| 0.3 | 0.9 | Matched the tight pair's reply verbatim. | Suggested scissors, box cutters and pruning shears, and asked what cutting task the user had. |
+| 1.0 | 1.0 | Suggested different tools for wood, metal and fabric, including hacksaws and rotary cutters, then asked what material the user was cutting. | Offered scissors, box cutters, pruning shears and handsaws, then asked what sort of cutting the user needed. |
+
+I would keep the classifier at temperature 0.2 and top-p 0.2 because it was repeatable in Task 2 and variation has little value for a fixed label. I would keep `/api/ask` at 0.4 and 0.9 to allow varied phrasing without the larger inventory guesses seen at 1.0 and 1.0. The tightest pair was still readable, but both answers were identical and repeated the same unsupported stock claims. Lower temperature concentrates probability on the leading next tokens, while tighter top-p removes more of the lower-probability tail. A concentrated distribution can make a response repeat consistently even when the underlying claim is wrong.
+
+The sweep applied endpoint settings in a temporary process. The committed endpoint still uses temperature 0.4 and top-p 0.9.
