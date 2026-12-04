@@ -46,6 +46,12 @@ The most urgent verified finding in this Windows checkout was the critical devel
 
 ## 3. Fix log
 
+### Fix 1 — Windows development dependency
+
+- Before: `npm explain cross-spawn` identified `7.0.6` through ESLint, and the full `npm audit` reported one critical dependency. The reviewed advisories identify `7.1.0` as patched in the 7.x line.
+- Change: a targeted lockfile update moved the compatible transitive version to `7.1.2`. The manifest and the other locked packages stayed the same.
+- After: `npm ls cross-spawn --depth 1` showed ESLint using `7.1.2`, and the full `npm audit --json` reported zero vulnerabilities. This closes the reported dependency finding. The downloaded model artifacts still have no independent integrity review.
+
 ## 4. Production-trust statement
 
 ## 5. Demo plan
