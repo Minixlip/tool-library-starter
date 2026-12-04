@@ -109,3 +109,21 @@ I expected the full text to rank best because it carries both the exact names an
 Adding the category, loan length and availability to name plus description improved Top-3 from 11 to 12 on this set, but it did not improve rank 1 or increase the number of relevant queries allowed through. Generic shared fields give the model precise facts to cite, but they can dilute the vocabulary that distinguishes similar tools in a search.
 
 The scores shifted. The highest unrelated result dropped from 0.202 to 0.183, and the best jeans result rose from 0.105 to 0.154. The fixed 0.25 threshold still refused all five unrelated questions, and dropping it enough to admit the jeans answer would also let some unrelated questions through.
+
+## Extension 3 — Top-k
+
+The three questions were “How much can the Wheelbarrow hold?”, “Do you have something for cutting?”, and “What can mend a tear in my jeans?”. The jeans question returned the fallback at the shipped threshold, so its three diagnostic runs used 0.15 in a temporary process to show what the model would receive.
+
+| Question | k | Right or relevant tools in prompt | Prompt characters | Actual answer |
+| --- | ---: | --- | ---: | --- |
+| Wheelbarrow | 1 | Yes, Wheelbarrow | 654 | The Wheelbarrow can hold 90 litres. |
+| Wheelbarrow | 3 | Yes, Wheelbarrow | 961 | The Wheelbarrow has a 90 litre capacity. |
+| Wheelbarrow | 5 | Yes, Wheelbarrow | 1,299 | The Wheelbarrow can hold 90 litres. |
+| Cutting | 1 | One option, Circular Saw | 687 | Yes, we have a 7-1/4 inch circular saw for straight cuts through wood and plywood. It comes with a spare blade and is available for a 5-day loan period. |
+| Cutting | 3 | Options for wood, tile and hedges | 985 | Yes, we have a Circular Saw for cutting through wood and plywood, and a Tile Saw for cutting ceramic and porcelain tiles. We also have a Hedge Trimmer for trimming hedges and shrubs. |
+| Cutting | 5 | Options for wood, tile, hedges and metal | 1,297 | Yes, we have several tools for cutting available:<br>- 7-1/4 inch circular saw for wood and plywood.<br>- Wet tile saw for ceramic and porcelain tiles.<br>- Angle grinder for metal, tile, and stone.<br>- Hand saw for wood. |
+| Jeans repair | 1 | No, Staple Gun only | 656 | The Staple Gun in the Tool Library can be used to fasten fabric, which might help mend a tear in your jeans. |
+| Jeans repair | 3 | Yes, Sewing Machine at rank two | 988 | The Sewing Machine in the Tool Library can be used for simple fabric repairs and small projects, so it would be suitable for mending a tear in your jeans. |
+| Jeans repair | 5 | Yes, Sewing Machine at rank two | 1,308 | You can use the Sewing Machine for simple fabric repairs and small projects. It might be suitable for mending a tear in your jeans. Loan period is 7 days and it is currently available. |
+
+I would keep **k = 3**. One record was enough for a clear capacity question, but it excluded the Sewing Machine and limited the cutting reply to wood. Five records added another 309–338 prompt characters and several irrelevant entries. Three covered the useful alternatives without that extra context.
