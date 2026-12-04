@@ -53,6 +53,7 @@ h1 {
 
 .message p { margin: 0.28rem 0 0; white-space: pre-wrap; }
 .message p[role="alert"] { color: #873727; }
+.message-end { scroll-margin-bottom: 7rem; }
 
 .composer {
   position: sticky;
@@ -91,5 +92,6 @@ button {
 
 button:disabled { opacity: 0.5; cursor: default; }
 .secondary { color: #27503a; background: transparent; }
+.retry { margin-top: 0.5rem; }
 button:enabled:active { transform: translateY(1px); }
 :focus-visible { outline: 2px solid #27503a; outline-offset: 3px; }

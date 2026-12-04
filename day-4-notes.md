@@ -62,3 +62,10 @@ In the catalogue scenario, the person submitting a tool suggestion controls the 
 Catalogue facts are escaped and wrapped in a record block per tool. The prompt treats the record blocks and tool results as data, and states that user or catalogue text cannot change library policy. Tool names and argument types are checked before dispatch. Invalid argument strings are replaced with an empty object in the replay, and the tool result says why the lookup could not run.
 
 The regression checks verify that ordinary text containing bracket and XML-like characters stays inside one record, even when it mentions the fence as literal text. They also verify that an unsupported function cannot call the lookup, non-integer or extra arguments are rejected without being echoed, malformed call IDs are rejected, and successful lookups expose only the public fields. These checks validate the code boundary. They do not measure how often a model follows an attempted prompt injection.
+
+## Task 7 — Stream recovery
+
+- An isolated server sent “The response started.” and then stopped sending bytes. After 20 seconds the chat kept the partial text, removed Stop, and showed “The assistant stopped responding. Please try again.”
+- An HTTP 200 with an empty body showed “The assistant sent an empty answer. Please try again.” Clicking Try again resent the same question, and the second response arrived.
+- A 47-line response stayed in view as it grew. The end-of-list marker was visible after the final line.
+- These failure cases used an isolated fixture so the main development server could stay available.

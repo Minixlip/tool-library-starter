@@ -56,6 +56,7 @@ export interface UserMessage {
 export interface AssistantMessage {
   id: string;
   role: "assistant";
+  question: string;
   text: string;
   status: "waiting" | "streaming" | "done" | "error" | "stopped";
   error?: string;

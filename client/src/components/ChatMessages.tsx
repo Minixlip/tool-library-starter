@@ -1,6 +1,19 @@
+import { useEffect, useRef } from "react";
+
 import type { ChatMessage } from "../types";
 
-export function ChatMessages({ messages }: { messages: ChatMessage[] }) {
+interface Props {
+  messages: ChatMessage[];
+  busy: boolean;
+  onRetry: (question: string) => void;
+}
+
+export function ChatMessages({ messages, busy, onRetry }: Props) {
+  const end = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (messages.length) end.current?.scrollIntoView({ block: "nearest" });
+  }, [messages]);
+
   return (
     <ol className="messages" aria-label="Conversation">
       {messages.map((message) => (
@@ -17,10 +30,21 @@ export function ChatMessages({ messages }: { messages: ChatMessage[] }) {
             <p role="status">Answer stopped.</p>
           )}
           {message.role === "assistant" && message.error && (
-            <p role="alert">{message.error}</p>
+            <>
+              <p role="alert">{message.error}</p>
+              <button
+                className="secondary retry"
+                type="button"
+                disabled={busy}
+                onClick={() => onRetry(message.question)}
+              >
+                Try again
+              </button>
+            </>
           )}
         </li>
       ))}
+      <li className="message-end" ref={end} aria-hidden="true" />
     </ol>
   );
 }

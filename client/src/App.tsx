@@ -9,7 +9,7 @@ function App() {
   return (
     <main className="page">
       <h1>Neighbourhood Tool Library</h1>
-      <ChatMessages messages={messages} />
+      <ChatMessages messages={messages} busy={busy} onRetry={(question) => void send(question)} />
       <ChatForm busy={busy} onSend={(question) => void send(question)} onStop={stop} />
     </main>
   );
