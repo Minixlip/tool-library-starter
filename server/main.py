@@ -2,7 +2,6 @@ import asyncio
 import json
 import os
 import re
-import sys
 from contextlib import asynccontextmanager
 from html import escape
 from threading import Lock
@@ -17,7 +16,7 @@ from data.loans import loans
 from data.members import members
 from data.tools import tools
 from llm import send_message, stream_message
-from llm_errors import MalformedReplyError, ToolLookupError, ask_http_error
+from llm_errors import MalformedReplyError, ToolLookupError, ask_http_error, log_llm_failure
 from lookup_tool import LIST_OVERDUE_LOANS, LOOKUP_TOOL, list_overdue_loans, lookup_tool, open_overdue_loans
 from retrieval import build_store, refresh_tool, retrieve, tool_to_prompt_text
 
@@ -119,7 +118,7 @@ def patch_tool_availability(id: int, body: ToolAvailabilityRequest) -> ToolRespo
         try:
             refresh_tool(updated)
         except Exception as err:
-            print(f"Catalogue index update failed: {err!r}", file=sys.stderr)
+            log_llm_failure("Catalogue index update failed", err)
             raise HTTPException(
                 status_code=502, detail="The catalogue index couldn't be updated. Please try again."
             ) from err
@@ -189,9 +188,9 @@ NO_MATCH_ANSWER = (
 )
 
 
-def log_retrieval(question: str, matches: list[dict]) -> None:
-    ranked = ", ".join(f'{entry["tool"]["name"]} {entry["score"]:.3f}' for entry in matches)
-    print(f"Retrieval {question!r}: {ranked}", flush=True)
+def log_retrieval(matches: list[dict]) -> None:
+    ranked = ", ".join(f'#{entry["tool"]["id"]} {entry["score"]:.3f}' for entry in matches)
+    print(f"Retrieval: {ranked or 'no records'}", flush=True)
 
 
 def grounded_prompt(matches: list[dict]) -> str:
@@ -241,7 +240,6 @@ TOOL_HANDLERS = {"lookup_tool": run_lookup, "list_overdue_loans": run_overdue_lo
 
 
 def tool_exchange(call: object) -> tuple[list[dict], str | None]:
-    print(f"Requested tool call: {call!r}", flush=True)
     if not isinstance(call, dict):
         raise MalformedReplyError("The provider sent a tool call without a valid ID.")
     call_id = call.get("id")
@@ -280,6 +278,7 @@ def tool_exchange(call: object) -> tuple[list[dict], str | None]:
         {"role": "tool", "tool_call_id": call_id, "content": json.dumps(result)},
     ]
     failed = isinstance(result, dict) and "error" in result
+    print(f"Tool call: {name} ({'rejected' if failed else 'completed'})", flush=True)
     return transcript, None if failed else name
 
 
@@ -316,7 +315,7 @@ async def stream_answer(
             print("The chat client disconnected during the stream.", flush=True)
             raise
         except Exception as err:
-            print(f"Tool Library stream failed after opening: {err!r}", file=sys.stderr)
+            log_llm_failure("Tool Library stream failed after opening", err)
             yield STREAM_ERROR
         finally:
             await tokens.aclose()
@@ -335,12 +334,12 @@ async def ask(body: AskRequest) -> Response:
     try:
         catalogue_reply = catalogue_answer(question)
         if catalogue_reply is not None:
-            print(f"Catalogue lookup {question!r}: answered from catalogue data", flush=True)
+            print("Catalogue lookup: answered from catalogue data", flush=True)
             return PlainTextResponse(catalogue_reply)
 
         async with asyncio.timeout(ASK_TIMEOUT_SECONDS):
             matches = await asyncio.to_thread(retrieve, question)
-            log_retrieval(question, matches)
+            log_retrieval(matches)
             if not matches or matches[0]["score"] < RELEVANCE_THRESHOLD:
                 return PlainTextResponse(NO_MATCH_ANSWER)
 

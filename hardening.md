@@ -52,6 +52,13 @@ The most urgent verified finding in this Windows checkout was the critical devel
 - Change: a targeted lockfile update moved the compatible transitive version to `7.1.2`. The manifest and the other locked packages stayed the same.
 - After: `npm ls cross-spawn --depth 1` showed ESLint using `7.1.2`, and the full `npm audit --json` reported zero vulnerabilities. This closes the reported dependency finding. The downloaded model artifacts still have no independent integrity review.
 
+### Fix 2 — Diagnostic data minimisation
+
+- Before: the chat logged raw questions, tool arguments and provider exception bodies. The pre-fix synthetic-email check confirmed the question reached the retrieval log.
+- Change: retrieval logs now contain public numeric tool IDs and similarity scores. Tool logs contain an allowed operation and its outcome. Provider error logs keep the exception type and any HTTP status from the wrapper.
+- After: two regression tests verified that the synthetic contact string remained absent from captured logs and responses when supplied in a question, an invalid tool argument and a provider error. Retrieval scores, the rejected lookup event and the provider's 429 status remained available for diagnosis.
+- Remaining exposure: the provider still receives the user's question. Public deployment with real member data needs authentication, data access controls and a defined retention policy.
+
 ## 4. Production-trust statement
 
 ## 5. Demo plan
