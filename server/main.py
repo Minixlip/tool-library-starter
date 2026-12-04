@@ -146,7 +146,8 @@ SYSTEM_PROMPT = (
 ASK_TIMEOUT_SECONDS = 20
 ASK_TEMPERATURE = 0.2
 ASK_TOP_P = 0.9
-# Task 5's known out-of-scope scores stop at 0.202, below five real matches at 0.328+.
+# Task 5's out-of-scope scores stop at 0.202, and Extension 2 confirms all five
+# negative examples still fall below 0.25 when embedding descriptions only.
 RELEVANCE_THRESHOLD = 0.25
 NO_MATCH_ANSWER = (
     "I couldn't find that information in the Tool Library catalogue. "

@@ -94,3 +94,18 @@ With another hour I would test better chunk text for paraphrases, starting by gi
 The fixed script returned **Top-1 11/12**, **Top-3 12/12**, and **out-of-scope refused 5/5** at 0.25. These rank scores are measured before the threshold is applied to positive questions.
 
 The surprising miss was the jeans repair question. The Pressure Washer (0.105) edged out the Sewing Machine (0.104), so the rank-3 statistic looks healthy while both matches are too weak for the application to use.
+
+## Extension 2 — Chunking experiment
+
+| Embedded text | Top-1 | Top-3 | Out-of-scope refused | In-scope passed 0.25 |
+| --- | ---: | ---: | ---: | ---: |
+| Name only | 9/12 | 11/12 | 5/5 | 11/12 |
+| Description only | 11/12 | 12/12 | 5/5 | 11/12 |
+| Name and description | 11/12 | 11/12 | 5/5 | 10/12 |
+| Full Task 2 text | 11/12 | 12/12 | 5/5 | 10/12 |
+
+I expected the full text to rank best because it carries both the exact names and catalogue terminology. The description tied it on ranking and put the upholstery question above the threshold, whereas the full text found the Staple Gun first at only 0.176. I chose description-only embeddings and kept the full record text for the answer prompt.
+
+Adding the category, loan length and availability to name plus description improved Top-3 from 11 to 12 on this set, but it did not improve rank 1 or increase the number of relevant queries allowed through. Generic shared fields give the model precise facts to cite, but they can dilute the vocabulary that distinguishes similar tools in a search.
+
+The scores shifted. The highest unrelated result dropped from 0.202 to 0.183, and the best jeans result rose from 0.105 to 0.154. The fixed 0.25 threshold still refused all five unrelated questions, and dropping it enough to admit the jeans answer would also let some unrelated questions through.

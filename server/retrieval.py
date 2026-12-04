@@ -26,6 +26,10 @@ def cosine_similarity(a: list[float], b: list[float]) -> float:
 
 
 def tool_to_text(tool: dict) -> str:
+    return tool["description"]
+
+
+def tool_to_prompt_text(tool: dict) -> str:
     availability = "available" if tool["available"] else "unavailable"
     return (
         f'{tool["name"]}. Category: {tool["category"]}. {tool["description"]} '
@@ -37,8 +41,9 @@ def build_store() -> None:
     started = perf_counter()
     entries = []
     for tool in tools:
-        text = tool_to_text(tool)
-        entries.append({"tool": tool, "text": text, "vector": embed(text)})
+        entries.append(
+            {"tool": tool, "text": tool_to_prompt_text(tool), "vector": embed(tool_to_text(tool))}
+        )
     store[:] = entries
     print(f"Embedded {len(store)} tools in {(perf_counter() - started) * 1000:.0f}ms", flush=True)
 
