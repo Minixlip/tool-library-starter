@@ -142,3 +142,13 @@ The sweep applied endpoint settings in a temporary process. The committed endpoi
 Python counted the member's loan records and counted only rows with `returned_date is None` as still out. Both responses matched the schema, but the model and its summary incorrectly reported one open loan for member 1.
 
 I would trust the Python counts because they come directly from the loan records, and use the model for wording after providing it with verified totals.
+
+## Task 10 — Context budget worksheet
+
+1. **One catalogue copy.** Turn 1 to turn 2 added `1,836 - 930 = 906` estimated tokens before the fix and `948 - 930 = 18` after it. Both runs produced the same first answer, so the difference `906 - 18 = 888` estimates the extra copy. The catalogue is 3,534 characters and 3,554 with its heading, or about `3,554 ÷ 4 = 888.5` estimated tokens.
+2. **Buggy context limits.** The average increase was `(4,583 - 930) ÷ 4 = 913.25` tokens per additional turn. The estimate for turn `n` is `930 + (n - 1) × 913.25`. Applying `1 + floor((limit - 930) ÷ 913.25)` gives **8 turns** at 8,000 tokens, **35** at 32,000, and **140** at 128,000.
+3. **Fixed context limit.** The average increase was `(1,050 - 930) ÷ 5 = 24` tokens per additional turn. At 8,000 tokens the estimate is `1 + floor((8,000 - 930) ÷ 24) = 295` turns.
+4. **Input cost.** For ten turns, add all ten requests, including the first 930 tokens each time. The growth multipliers from 0 through 9 add to 45. Before the fix: `10 × 930 + 45 × 913.25 = 50,396.25` tokens per conversation, or about **£50.40** for 1,000 conversations at £1 per million tokens. After the fix: `10 × 930 + 45 × 24 = 10,380` tokens per conversation, or **£10.38** for 1,000.
+5. **Larger catalogue.** At the current average record size, 2,000 tools would make a single JSON catalogue roughly `3,534 ÷ 18 × 2,000 ÷ 4 ≈ 98,167` estimated input tokens. I would index the catalogue, retrieve just the few tools relevant to each question and send those records with a bounded conversation history. If no records score well enough, the answer should say it couldn't find a match.
+
+These projections use the sprint's four-characters-per-token estimate and hold average turn growth constant. They leave out message framing and output tokens.
