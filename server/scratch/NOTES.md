@@ -31,3 +31,21 @@ All three newsletter runs returned “Tool Time Tribune”. The classifier agree
 A lower temperature sharpens the next-token distribution, increasing the relative probability of tokens the model already favours. A smaller top-p limits sampling to the most probable tokens whose cumulative probability reaches the cutoff, leaving fewer alternatives at each step. I would use the tighter settings for classification because they reduce opportunities for variation, although ten matching runs at each setting cannot establish that future runs will always match.
 
 The hedge trimmer message includes both a return and a borrowing request, so the consistent `return_notice` result captures only one intent and whether it is correct depends on how the library prioritises swaps.
+
+## Task 3 — Structured classification
+
+| Request | Category | Urgency | Next action |
+| --- | --- | --- | --- |
+| 1. Membership renewal | `membership_question` | `low` | `send_info_packet` |
+| 2. Pressure washer leaking petrol | `damage_report` | `high` | `escalate_to_staff` |
+| 3. Circular saw return | `return_notice` | `low` | `no_action_needed` |
+| 4. Bank holiday hours | `membership_question` | `low` | `send_info_packet` |
+| 5. Cracked tile saw blade | `damage_report` | `high` | `escalate_to_staff` |
+| 6. Rototiller reservation | `borrow_request` | `low` | `approve_loan` |
+| 7. Membership fees | `membership_question` | `low` | `send_info_packet` |
+| 8. Urgent ladder request | `borrow_request` | `high` | `escalate_to_staff` |
+
+The schema-first prompt returned eight valid results on the first call. With the prose system prompt, all eight needed a retry. The retry recovered requests 2, 3, and 7. Requests 1, 4, 5, 6, and 8 raised `MalformedReplyError`. Request 2's recovered result passed validation with `schedule_pickup`, which would be a poor choice for a possible fire hazard. The schema-first prompt is active again.
+
+- Request 2 warrants high urgency and staff escalation because leaking petrol is an immediate hazard.
+- Request 8 also warrants high urgency and staff escalation because staff should review a same-day request involving roof damage before approving the loan.
