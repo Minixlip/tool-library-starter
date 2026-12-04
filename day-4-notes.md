@@ -45,3 +45,14 @@ The server reads the first nonblank piece before committing the response headers
 The actual execution line was `result = lookup_tool(arguments["id"])`. FastAPI sent `X-Tool-Used: lookup_tool` for the successful lookup, and React displayed “Checked live data” beside the due date. The tool reads a catalogue record and at most the public due date from its open loans.
 
 A reply with no tool call is returned as plain text from the first model request. It arrives together and saves a second inference call. A multi-step agent would repeat the choose-and-check cycle after each result, but this assistant caps it at one tool call and keeps the final generation step read-only.
+
+## Task 5 — Trust boundaries
+
+| Entry point | Who controls it | How it reaches the model |
+| --- | --- | --- |
+| Chat question | The member typing in the chat | Direct, as a user message. |
+| Catalogue descriptions | Staff maintaining the catalogue, or members submitting suggestions | Indirect, when retrieved text is assembled into the system prompt. |
+| Live tool result | Staff and the catalogue and loan systems they maintain | Indirect, through the tool-result message. The function only returns public tool fields. |
+| Tool-call arguments | The model proposes them based on the chat and retrieved text | Indirect, as model output that the server validates before dispatch. |
+
+In the catalogue scenario, the person submitting a tool suggestion controls the record that a later member's chat may retrieve. Live injection and before/after attack counts were outside this run. The defensive checks below use ordinary and malformed data to verify the boundary and the dispatcher.
