@@ -192,3 +192,18 @@ Run on 2026-12-04 · commit `49debbc` · temperature 0.2, top_p 0.9
 All six returned HTTP 200 through the existing eval runner. One improved, five stayed about the same, and none got worse compared with Day 3. The cutting answer was less inquisitive than the earlier Day 4 run.
 
 ### Day 5 — hardened
+
+Run on 2026-12-04 · commit `16fc7c9` · temperature 0.2, top_p 0.9
+
+Model: Qwen2.5 7B through local Ollama. The existing runner sent the same six questions to the hardened server. All six returned HTTP 200.
+
+| Question | Actual answer | Verdict compared with the final Day 4 run |
+| --- | --- | --- |
+| 1 | The Tile Saw is available and you can borrow it for 3 days. | `good`, same. Availability and the three-day loan match the catalogue. |
+| 2 | The Angle Grinder is in the power category. It can cut and grind metal, tile, and stone. | `good`, same. The category and materials match the record. |
+| 3 | The Wheelbarrow can hold 90 litres. | `good`, same. Matches the 90-litre record. |
+| 4 | The Pressure Washer is due back on December 6, 2026. | `good`, same after the fix. The live lookup supplied the open loan's due date. The first hardened run had regressed to an unknown reply. |
+| 5 | We have a Circular Saw for cutting wood and plywood, and a Tile Saw for cutting ceramic and porcelain tiles. Both are currently available. | `vague`, same. Both are grounded choices, but the user's intended material is still unclear. |
+| 6 | I couldn't find that information in the Tool Library catalogue. Try the tool's catalogue name in English, or describe what you need it for. | `honest-unknown`, same. The threshold declined the travel question before inference. |
+
+No verdict changed in the final run. The interim due-date regression led to the named-lookup fallback, which also passed two follow-up live checks.

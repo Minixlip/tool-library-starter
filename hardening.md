@@ -67,4 +67,21 @@ The most urgent verified finding in this Windows checkout was the critical devel
 
 ## 4. Production-trust statement
 
+I would trust this assistant for supervised questions about the public tool catalogue, with staff available to confirm stock and loan details. The final eval retained the Tile Saw's three-day loan, the Wheelbarrow's 90-litre capacity, and the Pressure Washer's live due date. It declined the Edinburgh train question. An ambiguous cutting question still returned general options without finding out what the member planned to cut. [Day 5 eval](eval-questions.md#day-5--hardened)
+
+Production use with real records requires authenticated access to member and loan data, limits on request volume and provider spend, a defined retention policy, and review of the model artifacts. Policies, fees and membership decisions should stay with staff. The defensive checks cover record parsing, tool dispatch and private diagnostic data. Live injection and prompt-disclosure resistance remain unmeasured.
+
+Relying on generated code can weaken my ability to trace a request through the app. My Day 1 habit is to write down the expected behaviour before asking for a change, then verify one source record and run the smallest relevant test before trusting the result.
+
 ## 5. Demo plan
+
+| Time | What to show | Evidence to point at |
+| --- | --- | --- |
+| 0:00–0:45 | Start the API and Vite app. | The server logs that it embedded 18 tools before startup completed. |
+| 0:45–1:45 | Ask “How much can the Wheelbarrow hold?” | Show the 90-litre answer and retrieval ID 6. Point to the matching seed record. |
+| 1:45–2:45 | Ask when the Pressure Washer is due back. | Show the streamed date, “Checked live data”, the tool completion log and the live loan record. |
+| 2:45–3:30 | Ask for the Leeds weather, then show a handled failure. | The relevance fallback is plain text. Use the recorded outage or invalid-input example for the error and recovery behaviour. |
+| 3:30–4:30 | Show the two security fixes and the due-date regression test. | Point to the before and after npm audit, the metadata-only logging tests, and the fixed eval. |
+| 4:30–5:00 | Walk through the PR's production-trust statement. | Discuss ambiguous questions, real member data, and what a peer would have to verify before a public trial. |
+
+Run the API from `server/` with the virtual environment active and `python -m uvicorn main:app --reload`. Run `npm run dev` from `client/`. Keep the PR and the eval log open. The live partner demo and peer review remain open.
