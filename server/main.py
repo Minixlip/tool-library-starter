@@ -3,21 +3,24 @@ import re
 import sys
 from contextlib import asynccontextmanager
 from datetime import date
+from threading import Lock
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool
 
 from data.loans import loans
 from data.members import members
 from data.tools import tools
 from llm import send_message, stream_message
 from llm_errors import MalformedReplyError, ask_http_error
-from retrieval import build_store, retrieve
+from retrieval import build_store, refresh_tool, retrieve, tool_to_prompt_text
 
 load_dotenv()
+
+tool_update_lock = Lock()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -43,6 +46,10 @@ class ToolsResponse(BaseModel):
 
 class ToolResponse(BaseModel):
     tool: Tool
+
+
+class ToolAvailabilityRequest(BaseModel):
+    available: StrictBool
 
 
 class Member(BaseModel):
@@ -93,12 +100,32 @@ def get_tools() -> ToolsResponse:
     return {"tools": tools}
 
 
-@app.get("/api/tools/{id}")
-def get_tool_by_id(id: int) -> ToolResponse:
+def find_tool(id: int) -> dict:
     tool = next((t for t in tools if t["id"] == id), None)
     if tool is None:
         raise HTTPException(status_code=404, detail="Tool not found")
-    return {"tool": tool}
+    return tool
+
+
+@app.get("/api/tools/{id}")
+def get_tool_by_id(id: int) -> ToolResponse:
+    return {"tool": find_tool(id)}
+
+
+@app.patch("/api/tools/{id}")
+def patch_tool_availability(id: int, body: ToolAvailabilityRequest) -> ToolResponse:
+    with tool_update_lock:
+        current = find_tool(id)
+        updated = {**current, "available": body.available}
+        try:
+            refresh_tool(updated)
+        except Exception as err:
+            print(f"Catalogue index update failed: {err!r}", file=sys.stderr)
+            raise HTTPException(
+                status_code=502, detail="The catalogue index couldn't be updated. Please try again."
+            ) from err
+        tools[tools.index(current)] = updated
+        return ToolResponse(tool=Tool.model_validate(updated))
 
 
 @app.get("/api/members")
@@ -162,7 +189,9 @@ def log_retrieval(question: str, matches: list[dict]) -> None:
 
 
 def grounded_prompt(matches: list[dict]) -> str:
-    records = "\n".join(f"- {entry['text']}" for entry in matches)
+    records = "\n".join(
+        f"- {tool_to_prompt_text(find_tool(entry['tool']['id']))}" for entry in matches
+    )
     return f"{SYSTEM_PROMPT}\n\nRetrieved catalogue records:\n{records}"
 
 

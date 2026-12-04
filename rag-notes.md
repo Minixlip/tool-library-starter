@@ -139,3 +139,11 @@ I would keep **k = 3**. One record was enough for a clear capacity question, but
 Each vector describes one tool, but these list questions need a filter over the entire catalogue. Three individually similar records cannot establish that the resulting list is complete, and the wrong set gave the model a reason to guess the Hedge Trimmer's category.
 
 Recognised availability and category lists now use the source fields in Python, without embedding or generation. The single-tool question still retrieved the same three records in the same order and answered correctly. This shortcut recognises specific question forms, so other wording can still fall through to similarity search.
+
+## Extension 5 — Index freshness
+
+The strict validation check rejected `{"available":"true"}` with 400 and an unknown ID with 404. The first experiment updated the in-memory Pressure Washer record to `true`. The GET showed the new value, but the assistant answered “The pressure washer is currently unavailable” before and after the PATCH because the prompt still used text cached at startup.
+
+With the final implementation, the same two calls in one server lifespan went from “The pressure washer is currently unavailable” to “Yes, the pressure washer is available right now.” PATCH replaced only the changed tool's index entry, and prompt construction read the live record. A simulated refresh failure returned 502 and preserved the last successful availability and index entry.
+
+The cosine similarity between the old and new Pressure Washer vectors was **1.000000000000**, and the vectors were exactly equal. Availability lives in the prompt facts and is excluded from the description embedding, so changing availability alone needs fresh prompt data. Rewriting a description changes the embedded text, and a newly donated tool needs its first index entry.

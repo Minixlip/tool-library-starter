@@ -37,15 +37,23 @@ def tool_to_prompt_text(tool: dict) -> str:
     )
 
 
+def store_entry(tool: dict) -> dict:
+    return {"tool": tool, "text": tool_to_prompt_text(tool), "vector": embed(tool_to_text(tool))}
+
+
 def build_store() -> None:
     started = perf_counter()
-    entries = []
-    for tool in tools:
-        entries.append(
-            {"tool": tool, "text": tool_to_prompt_text(tool), "vector": embed(tool_to_text(tool))}
-        )
-    store[:] = entries
+    store[:] = [store_entry(tool) for tool in tools]
     print(f"Embedded {len(store)} tools in {(perf_counter() - started) * 1000:.0f}ms", flush=True)
+
+
+def refresh_tool(tool: dict) -> None:
+    replacement = store_entry(tool)
+    for index, entry in enumerate(store):
+        if entry["tool"]["id"] == tool["id"]:
+            store[index] = replacement
+            return
+    store.append(replacement)
 
 
 def retrieve(question: str, k: int = 3) -> list[dict]:
